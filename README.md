@@ -73,8 +73,9 @@ start over with a fresh demo seed.
 
 ## Roadmap
 
-- Migrate the two production restaurants onto the platform, with count
-  verification and redirects from the old addresses.
+- Switch the two production restaurants' addresses onto the platform
+  (data copy with count verification done first; old systems stay as
+  rollback until the switch is approved).
 - Multi-tenant Google Wallet loyalty cards (single issuer, one class per
   business); the web card already works.
 - Automated, tested D1 backups; commercial landing page; product name and
@@ -84,11 +85,21 @@ start over with a fresh demo seed.
 
 ## Deploying to Cloudflare
 
-Not deployed yet. When ready: create a **new** D1 database
-(`npx wrangler d1 create multi-tenant-management`), put its id in
-`wrangler.toml`, create the Pages project, set the `SEGREDO_TOKEN` secret
-(long random value) and `AMBIENTE=producao`, create the real admin user
-(demo seed is local-only), then `npm run deploy`.
+**Live since 2026-12-26:** https://multi-tenant-management.pages.dev
+(Pages project + its own D1, `SEGREDO_TOKEN` secret and
+`AMBIENTE=producao` set; real admin user created, demo seed stays
+local-only). The two original restaurant systems keep running untouched
+beside it until the address switch is approved.
+
+Redeploy is a grouped direct upload: build the worker bundle with
+`node scripts/build-worker.mjs`, upload the `site/` assets plus
+`_worker.js` to the Pages project (direct-upload API or
+`npx wrangler pages deploy site --project-name multi-tenant-management`
+with `_worker.js` inside `site/`). GitHub Actions
+(`.github/workflows/testes.yml`) runs the isolation suite on every push.
+
+Docs: [migration](docs/migracao.md) ·
+[Google Wallet](docs/google-wallet.md) · [backups](docs/backup.md)
 
 ---
 
