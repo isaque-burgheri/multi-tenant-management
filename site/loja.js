@@ -75,7 +75,25 @@
   if (document.title) document.title = trocar(document.title);
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", LOJA.cores.marrom);
+  // Negócio pausado pelo admin: páginas públicas (home, fidelidade,
+  // pedido) mostram "fora do ar" em vez de montar o site. Telas da
+  // equipe (painel, cozinha, garçom, motoboy) seguem normais — o dono
+  // continua trabalhando com o negócio pausado.
+  var tela = partes[1] || "";
+  var paginaPublica = !tela || tela === "fidelidade" || tela === "pedido";
+  function foraDoAr() {
+    document.title = LOJA.nome + " — temporariamente fora do ar";
+    document.body.innerHTML =
+      '<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;' +
+      'padding:24px;background:' + LOJA.cores.creme + ';color:' + LOJA.cores.marrom +
+      ';font-family:system-ui,sans-serif;text-align:center">' +
+      '<div><p style="font-size:44px;margin:0" aria-hidden="true">⏸</p>' +
+      '<h1 style="margin:12px 0 8px">' + String(LOJA.nome).replace(/</g, "&lt;") + '</h1>' +
+      '<p style="margin:0;font-size:18px">Este negócio está temporariamente fora do ar.</p>' +
+      '<p style="margin:8px 0 0">Volte em breve.</p></div></main>';
+  }
   function aplicar() {
+    if (LOJA.pausado && paginaPublica) { foraDoAr(); return; }
     document.querySelectorAll("[data-loja]").forEach(function (n) {
       var campo = n.getAttribute("data-loja");
       if (campo === "endereco") n.innerHTML = LOJA.endereco.join("<br>");

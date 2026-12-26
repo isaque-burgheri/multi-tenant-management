@@ -169,9 +169,16 @@ test("admin pausa negócio: público cai, dono ainda entra; reativar volta", asy
   const lista = await chamar("GET", "/api/admin/negocios", { token: tokenAdmin });
   const ana = lista.dados.negocios.find((r) => r.slug === "marmitas-da-ana");
   await chamar("PATCH", "/api/admin/negocios/" + ana.id, { token: tokenAdmin, corpo: { status: "pausado" } });
-  assert.equal((await chamar("GET", "/api/marmitas-da-ana/loja")).status, 503);
+  // Público cai (cardápio 503); identidade responde sinalizando a pausa.
+  assert.equal((await chamar("GET", "/api/marmitas-da-ana/cardapio")).status, 503);
+  const lojaPausada = await chamar("GET", "/api/marmitas-da-ana/loja");
+  assert.equal(lojaPausada.status, 200);
+  assert.equal(lojaPausada.dados.pausado, true);
+  // Dono ainda entra e trabalha com o negócio pausado.
   const loginAna = await login("marmitas-da-ana", "ana-marmitas", "ana12345");
-  assert.equal(loginAna.status, 503); // login público também pausa (dono fala com o admin)
+  assert.equal(loginAna.status, 200);
+  assert.equal((await chamar("GET", "/api/marmitas-da-ana/pedidos",
+    { token: loginAna.dados.token })).status, 200);
   await chamar("PATCH", "/api/admin/negocios/" + ana.id, { token: tokenAdmin, corpo: { status: "ativo" } });
   assert.equal((await chamar("GET", "/api/marmitas-da-ana/loja")).status, 200);
 });
@@ -260,4 +267,52 @@ test("admin exclui negócio de teste com tudo dele, sem tocar nos outros", async
   const limpeza = await chamar("DELETE", "/api/admin/negocios/" + deNovo.dados.negocio.id,
     { token: tokenAdmin, corpo: { confirmaSlug: "cliente-teste-excluir" } });
   assert.equal(limpeza.status, 200);
+});
+
+test("pausa do admin: público fora do ar, dono continua trabalhando", async () => {
+  const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
+    nome: "Cliente Teste Pausa", donoUsuario: "teste-pausa", donoSenha: "teste12345" } });
+  assert.equal(novo.status, 201);
+  const id = novo.dados.negocio.id;
+  const slug = novo.dados.negocio.slug;
+  assert.equal((await chamar("GET", "/api/" + slug + "/cardapio")).status, 200, "público acessa ativo");
+
+  const pausa = await chamar("PATCH", "/api/admin/negocios/" + id,
+    { token: tokenAdmin, corpo: { status: "pausado" } });
+  assert.equal(pausa.status, 200);
+
+  // Público barrado: cardápio, ajustes, pedido e fidelidade.
+  for (const [metodo, caminho, corpo] of [
+    ["GET", "/cardapio"], ["GET", "/ajustes"],
+    ["POST", "/pedidos", { cliente: "X", telefone: "11988887777", modo: "Retirada",
+      pagamento: "Pix", itens: [{ q: 1, nome: "Item", preco: 10 }] }],
+    ["POST", "/fidelidade/entrar", { nome: "X", telefone: "11988887777" }]
+  ]) {
+    const r = await chamar(metodo, "/api/" + slug + caminho, { corpo });
+    assert.equal(r.status, 503, metodo + " " + caminho + " pausado deveria ser 503, foi " + r.status);
+    assert.equal(r.dados.pausado, true);
+  }
+  // Identidade liberada, sinalizando a pausa para a página pública.
+  const loja = await chamar("GET", "/api/" + slug + "/loja");
+  assert.equal(loja.status, 200);
+  assert.equal(loja.dados.pausado, true);
+
+  // Dono loga mesmo pausado e usa o painel.
+  const entrada = await login(slug, "teste-pausa", "teste12345");
+  assert.equal(entrada.status, 200, "dono loga com negócio pausado");
+  const token = entrada.dados.token;
+  assert.ok(token);
+  assert.equal((await chamar("GET", "/api/" + slug + "/pedidos", { token })).status, 200);
+  assert.equal((await chamar("GET", "/api/" + slug + "/cardapio", { token })).status, 200);
+  assert.equal((await chamar("GET", "/api/" + slug + "/ajustes", { token })).status, 200);
+
+  // Reativar restaura o público.
+  assert.equal((await chamar("PATCH", "/api/admin/negocios/" + id,
+    { token: tokenAdmin, corpo: { status: "ativo" } })).status, 200);
+  assert.equal((await chamar("GET", "/api/" + slug + "/cardapio")).status, 200, "público volta");
+  assert.equal((await chamar("GET", "/api/" + slug + "/loja")).dados.pausado, false);
+
+  // Limpeza.
+  assert.equal((await chamar("DELETE", "/api/admin/negocios/" + id,
+    { token: tokenAdmin, corpo: { confirmaSlug: slug } })).status, 200);
 });
