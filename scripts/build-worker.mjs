@@ -19,7 +19,14 @@ const roteador = `
 const TELAS = ["painel", "cozinha", "garcom", "motoboy", "fidelidade", "pedido"];
 async function ativo(env, url, caminho) {
   const u = new URL(url); u.pathname = caminho;
-  return env.ASSETS.fetch(new Request(u, { method: "GET" }));
+  try {
+    return await env.ASSETS.fetch(new Request(u, { method: "GET" }));
+  } catch (e) {
+    // Asset ausente no deployment faz o ASSETS.fetch lançar; sem este
+    // tratamento (e sem await nas chamadas) virava Error 1101 em produção.
+    return new Response("Página não encontrada.", { status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
 }
 export default {
   async fetch(request, env) {
@@ -27,17 +34,26 @@ export default {
     const partes = url.pathname.split("/").filter(Boolean);
     try {
       if (partes[0] === "api") return await atenderApi(request, env);
-      if (partes.length === 0) return ativo(env, url, "/inicio.html");
+      if (partes.length === 0) return await ativo(env, url, "/inicio.html");
       if (partes[0] === "admin")
-        return ativo(env, url, partes.length === 1 ? "/admin/index.html" : "/admin/" + partes.slice(1).join("/"));
-      if (partes.length === 1 && /\\.[a-z]+$/i.test(partes[0])) return ativo(env, url, "/" + partes[0]);
-      if (partes[0] === "media" || partes[0] === "vendor") return ativo(env, url, url.pathname);
-      if (partes.length >= 2 && TELAS.includes(partes[1]))
-        return ativo(env, url, partes.length === 2
+        return await ativo(env, url, partes.length === 1 ? "/admin/index.html" : "/admin/" + partes.slice(1).join("/"));
+      if (partes.length === 1 && /\\.[a-z]+$/i.test(partes[0])) return await ativo(env, url, "/" + partes[0]);
+      if (partes[0] === "media" || partes[0] === "vendor") return await ativo(env, url, url.pathname);
+      if (partes.length >= 2 && TELAS.includes(partes[1])) {
+        // Sem barra final, os scripts relativos da tela (painel.js etc.)
+        // resolveriam para /<slug>/painel.js e quebrariam: redireciona.
+        if (partes.length === 2 && !url.pathname.endsWith("/"))
+          return Response.redirect(url.origin + url.pathname + "/", 308);
+        return await ativo(env, url, partes.length === 2
           ? "/" + partes[1] + "/index.html"
           : "/" + partes[1] + "/" + partes.slice(2).join("/"));
-      if (partes.length === 1) return ativo(env, url, "/index.html");
-      return ativo(env, url, "/" + partes.slice(1).join("/"));
+      }
+      if (partes.length === 1) {
+        if (!url.pathname.endsWith("/"))
+          return Response.redirect(url.origin + url.pathname + "/", 308);
+        return await ativo(env, url, "/index.html");
+      }
+      return await ativo(env, url, "/" + partes.slice(1).join("/"));
     } catch (e) {
       return new Response(JSON.stringify({ erro: "Erro interno. Tente de novo." }),
         { status: 500, headers: { "Content-Type": "application/json; charset=utf-8" } });
