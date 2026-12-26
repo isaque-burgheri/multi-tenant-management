@@ -43,7 +43,7 @@
     e.preventDefault();
     var b = $("#btn-entrar"), erro = $("#erro-entrar");
     b.disabled = true; erro.hidden = true;
-    fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: ($("#email")||{}).value || "", senha: $("#senha").value }) })
+    fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usuario: ($("#email")||{}).value || "", senha: $("#senha").value }) })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.token) throw new Error(j.erro || "Não deu certo."); token = j.token; localStorage.setItem("tm-moto", token); $("#senha").value = ""; comecar(); })
       .catch(function (err) { erro.textContent = err.message || "Sem conexão."; erro.hidden = false; })

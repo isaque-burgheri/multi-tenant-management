@@ -95,7 +95,7 @@ simples — o importante é **fazer** e ter cópia fora da máquina.
 Retenção sugerida: 30 diários/semanais no disco + 1 por mês guardado por
 pelo menos 6 meses na nuvem privada.
 
-## Teste de restauração sugerido (fazer 1× por mês e antes do 3º cliente)
+## Teste de restauração sugerido (fazer 1× por mês e antes do 3º negócio)
 
 Backup que nunca foi restaurado é só esperança. O teste **não toca em
 produção**: cria um D1 descartável, importa o backup nele e confere.

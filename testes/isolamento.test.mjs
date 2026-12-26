@@ -25,13 +25,13 @@ async function chamar(metodo, caminho, { token, corpo, tipo } = {}) {
   try { dados = await r.clone().json(); } catch {}
   return { status: r.status, dados };
 }
-const login = (slug, email, senha) =>
-  chamar("POST", "/api/" + slug + "/login", { corpo: { email, senha } });
+const login = (slug, usuario, senha) =>
+  chamar("POST", "/api/" + slug + "/login", { corpo: { usuario, senha } });
 
 before(async () => {
   await semearDemo(env);
-  tokenA = (await login(A.slug, A.donoEmail, A.donoSenha)).dados.token;
-  tokenB = (await login(B.slug, B.donoEmail, B.donoSenha)).dados.token;
+  tokenA = (await login(A.slug, A.donoUsuario, A.donoSenha)).dados.token;
+  tokenB = (await login(B.slug, B.donoUsuario, B.donoSenha)).dados.token;
   tokenAdmin = (await chamar("POST", "/api/admin/login",
     { corpo: { email: DEMO.admin.email, senha: DEMO.admin.senha } })).dados.token;
   assert.ok(tokenA && tokenB && tokenAdmin, "logins demo funcionam");
@@ -61,7 +61,7 @@ test("identidade e cardápio são de cada negócio", async () => {
 });
 
 test("login do dono de A não entra no negócio B", async () => {
-  const r = await login(B.slug, A.donoEmail, A.donoSenha);
+  const r = await login(B.slug, A.donoUsuario, A.donoSenha);
   assert.equal(r.status, 401);
 });
 
@@ -141,7 +141,7 @@ test("token adulterado e token de motoboy de A não servem em B", async () => {
 test("admin cadastra negócio novo e ele já funciona isolado", async () => {
   const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
     nome: "Marmitas da Ana", whatsapp: "5511911112222", endereco: "Rua Nova, 10",
-    donoNome: "Ana", donoEmail: "ana@marmitas.local", donoSenha: "ana12345",
+    donoNome: "Ana", donoUsuario: "ana-marmitas", donoEmailContato: "ana@marmitas.local", donoSenha: "ana12345",
     cores: { brasa: "#7a1fa2" } } });
   assert.equal(novo.status, 201);
   assert.equal(novo.dados.negocio.slug, "marmitas-da-ana");
@@ -150,8 +150,14 @@ test("admin cadastra negócio novo e ele já funciona isolado", async () => {
   assert.equal(loja.dados.cores.brasa, "#7a1fa2");
   const cardapio = await chamar("GET", "/api/marmitas-da-ana/cardapio");
   assert.ok(cardapio.dados.categorias.length >= 1, "cardápio de exemplo criado");
-  const loginAna = await login("marmitas-da-ana", "ana@marmitas.local", "ana12345");
-  assert.ok(loginAna.dados.token, "dona entra no negócio novo");
+  const loginAna = await login("marmitas-da-ana", "ana-marmitas", "ana12345");
+  assert.ok(loginAna.dados.token, "dona entra com usuário simples");
+  const loginAnaEmail = await login("marmitas-da-ana", "ana@marmitas.local", "ana12345");
+  assert.ok(loginAnaEmail.dados.token, "dona também entra pelo e-mail opcional");
+  const listaAdmin = await chamar("GET", "/api/admin/negocios", { token: tokenAdmin });
+  const anaLista = listaAdmin.dados.negocios.find((r) => r.slug === "marmitas-da-ana");
+  assert.equal(anaLista.donoLogin, "ana-marmitas");
+  assert.equal(anaLista.donoEmail, "ana@marmitas.local");
   // Ana não vê nada dos outros; os outros não veem nada dela.
   const quadroAna = await chamar("GET", "/api/marmitas-da-ana/pedidos", { token: loginAna.dados.token });
   assert.equal(quadroAna.dados.pedidos.length, 0);
@@ -164,7 +170,7 @@ test("admin pausa negócio: público cai, dono ainda entra; reativar volta", asy
   const ana = lista.dados.negocios.find((r) => r.slug === "marmitas-da-ana");
   await chamar("PATCH", "/api/admin/negocios/" + ana.id, { token: tokenAdmin, corpo: { status: "pausado" } });
   assert.equal((await chamar("GET", "/api/marmitas-da-ana/loja")).status, 503);
-  const loginAna = await login("marmitas-da-ana", "ana@marmitas.local", "ana12345");
+  const loginAna = await login("marmitas-da-ana", "ana-marmitas", "ana12345");
   assert.equal(loginAna.status, 503); // login público também pausa (dono fala com o admin)
   await chamar("PATCH", "/api/admin/negocios/" + ana.id, { token: tokenAdmin, corpo: { status: "ativo" } });
   assert.equal((await chamar("GET", "/api/marmitas-da-ana/loja")).status, 200);

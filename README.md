@@ -8,8 +8,9 @@ fully isolated data. No per-order fees, no marketplace in the middle.
 
 The current module is food service: online menu and ordering, owner panel,
 kitchen display by station, waiter screen, courier screen and a loyalty
-card (web card today, Google Wallet planned). It grew out of two production
-systems for real restaurants in São Paulo, Brazil, which keep running
+card (web card today, Google Wallet planned). It grew out of two systems
+built for friends' restaurants in São Paulo, Brazil — founding businesses
+used for study and validation, not paying customers — which keep running
 untouched while this platform is built beside them.
 
 ## Highlights
@@ -20,15 +21,19 @@ untouched while this platform is built beside them.
   by it on every query. The test suite actively tries to break isolation —
   swapped slugs, guessed ids, tampered tokens, courier links, loyalty cards,
   photos, order-tracking links — and asserts everything is rejected.
-- **The token decides, not the URL.** Per-user login (email + PBKDF2-hashed
+- **The token decides, not the URL.** Per-user login (simple username or email + PBKDF2-hashed
   password) issues a signed HMAC token carrying `{ uid, nid, papel }`.
   Editing the slug in the address bar never opens another tenant's data.
 - **Onboarding in minutes.** The platform admin registers a new business
   (name, slug, contact, colors, owner login) and it is live immediately with
-  a sample menu — new customers are data, not deploys.
+  a sample menu — new businesses are data, not deploys. The owner logs in
+  with a simple username or email; an owner email is **optional** at signup
+  (it becomes required only when the business turns into a paying customer)
+  and is kept for password recovery, bulk notices to owners and future
+  billing/receipts — no email sending is implemented yet.
 - **Identity as data.** Name, logo, colors and settings live in the database
   (`negocios` / `configuracoes` tables), not in code. One codebase, one
-  database, one deploy for every customer.
+  database, one deploy for every business.
 - **Runs for free at small scale.** Cloudflare Pages + a single D1 database;
   the free tier (100k dynamic requests/day) covers hundreds of small
   businesses before a US$ 5/month plan is needed.
@@ -65,15 +70,15 @@ never used in production):
 | Who | Address | Login |
 |---|---|---|
 | Platform admin | `/admin/` | `admin@demo.local` / `admin123` |
-| Lanchonete Demo | `/lanchonete-demo/` | `dono@lanchonete-demo.local` / `demo1234` |
-| Pizzaria Demo | `/pizzaria-demo/` | `dono@pizzaria-demo.local` / `demo1234` |
+| Lanchonete Demo | `/lanchonete-demo/` | `lanchonete-demo` / `demo1234` |
+| Pizzaria Demo | `/pizzaria-demo/` | `pizzaria-demo` / `demo1234` |
 
 The local database is `dados-locais.sqlite` (git-ignored); delete it to
 start over with a fresh demo seed.
 
 ## Roadmap
 
-- Switch the two production restaurants' addresses onto the platform
+- Switch the two founding restaurants' addresses onto the platform
   (data copy with count verification done first; old systems stay as
   rollback until the switch is approved).
 - Multi-tenant Google Wallet loyalty cards (single issuer, one class per
@@ -114,9 +119,15 @@ meio.
 
 O módulo atual é o de alimentação: cardápio e pedidos pelo site, painel do
 dono, cozinha por estação, tela do garçom, tela do motoboy e cartão
-fidelidade (web hoje, Google Wallet no plano). Nasceu de dois sistemas reais
-em produção em São Paulo, que seguem no ar intocados enquanto a plataforma é
-construída ao lado.
+fidelidade (web hoje, Google Wallet no plano). Nasceu de dois sistemas de
+restaurantes de amigos em São Paulo — negócios fundadores, usados para
+estudo e validação, não clientes pagantes — que seguem no ar intocados
+enquanto a plataforma é construída ao lado. O login do dono aceita usuário
+simples (ex.: `tiamoca`) ou e-mail; os dois são únicos no sistema inteiro.
+O e-mail do dono é **opcional** no cadastro — obrigatório só quando o
+negócio virar pagante — e fica guardado para recuperação de senha, avisos
+em massa aos donos e cobrança/recibo futuros (envio de e-mail ainda não
+implementado).
 
 **Como rodar local:** `node scripts/servidor-local.mjs` e abrir
 http://localhost:8788 (admin + dois negócios de demonstração, logins na
@@ -128,5 +139,5 @@ negócio vizinho por 16 rotas, ids chutados e token adulterado.
 toda tabela de negócio tem `negocio_id`; nenhuma consulta a dado de negócio
 acontece fora da classe `Acesso`, que exige a etiqueta e filtra por ela
 sempre; quem manda no acesso é o token de login, não o endereço digitado.
-Cliente novo é cadastro no painel `/admin/`, não deploy — e custa R$ 0 no
+Negócio novo é cadastro no painel `/admin/`, não deploy — e custa R$ 0 no
 plano gratuito até centenas de negócios.

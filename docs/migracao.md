@@ -118,8 +118,10 @@ Também é por isso que o consumo do prêmio usa os selos `usado` ligados
 - **Segredos** (`SENHA`, chaves do Google Wallet): não são lidos nem
   copiados. O sistema novo usa login por usuário (`usuarios`) e o
   `SEGREDO_TOKEN` próprio; Wallet multi-cliente é fase própria.
-- **Usuários/senhas dos donos**: o script **não cria** — decisão do Isaque
-  (e-mail/senha de cada dono, e o admin dele).
+- **Usuários/senhas dos donos**: o script de migração **não cria**. Depois,
+  em 26/12/2026, o Isaque definiu logins de usuário simples para os dois
+  negócios fundadores (amigos, não clientes pagantes) e eles foram criados
+  no sistema novo; as senhas não ficam registradas aqui.
 
 ## Rollback (caminho de volta)
 
@@ -143,8 +145,10 @@ A migração só **copia**; os sistemas antigos não são alterados em nada.
 
 ## Riscos e pendências para o Isaque decidir
 
-1. **Senhas dos donos no sistema novo** (e-mail + senha de cada um, e o
-   admin do Isaque): o script não cria usuários.
+1. **Logins dos donos no sistema novo**: criados em 26/12/2026 com usuário
+   simples definido pelo Isaque (senhas fora de qualquer registro). Os dois
+   são amigos/negócios fundadores de estudo, não clientes pagantes; qualquer
+   acordo futuro depende de conversa com eles.
 2. **Virada de endereço**: quando/como `tia-moca.pages.dev` e
    `sabor-de-familia.pages.dev` passam a apontar/redirecionar para o
    sistema novo (QR codes e links salvos). Decisão posterior, fora deste
