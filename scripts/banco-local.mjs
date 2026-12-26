@@ -1,0 +1,26 @@
+// Adaptador local: imita a interface do D1 (prepare/bind/first/all/run/batch)
+// usando o SQLite embutido do Node. Serve para rodar e testar sem Cloudflare.
+import { DatabaseSync } from "node:sqlite";
+
+class Consulta {
+  constructor(db, sql, valores = []) { this.db = db; this.sql = sql; this.valores = valores; }
+  bind(...valores) { return new Consulta(this.db, this.sql, valores); }
+  _stmt() { return this.db.prepare(this.sql); }
+  async first(coluna) {
+    const linha = this._stmt().get(...this.valores);
+    if (!linha) return null;
+    return coluna ? linha[coluna] : linha;
+  }
+  async all() { return { results: this._stmt().all(...this.valores) }; }
+  async run() { const r = this._stmt().run(...this.valores); return { success: true, meta: { changes: Number(r.changes) } }; }
+}
+
+export function bancoLocal(caminho = ":memory:") {
+  const db = new DatabaseSync(caminho);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  return {
+    prepare: (sql) => new Consulta(db, sql),
+    batch: async (consultas) => { for (const c of consultas) await c.run(); return []; },
+    _db: db
+  };
+}

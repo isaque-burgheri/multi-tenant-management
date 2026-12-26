@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrador — Gestão Multi-cliente</title>
+<style>
+  :root { --fundo:#fff8ee; --cartao:#fff; --texto:#2b1a0e; --borda:#e6d3bb; --acao:#9a4f10; --ok:#145c39; --erro:#8c1d18; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--fundo); color:var(--texto); }
+  main { max-width:880px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:1.5rem; } h2 { font-size:1.15rem; margin-top:32px; }
+  .cartao { background:var(--cartao); border:1px solid var(--borda); border-radius:14px; padding:18px; margin:14px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; padding:11px; border:1px solid var(--borda); border-radius:9px; font-size:1rem; background:#fff; color:var(--texto); }
+  .grade { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  @media (max-width:640px){ .grade{grid-template-columns:1fr;} }
+  button { background:var(--acao); color:#fff; border:0; border-radius:9px; padding:12px 18px; font-size:1rem; font-weight:700; cursor:pointer; margin-top:16px; }
+  button.secundario { background:#fff; color:var(--texto); border:1px solid var(--borda); padding:8px 12px; font-size:.9rem; margin:0 6px 0 0; }
+  .erro { color:var(--erro); font-weight:600; } .ok { color:var(--ok); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  th, td { text-align:left; padding:9px 6px; border-bottom:1px solid var(--borda); vertical-align:top; }
+  .selo { display:inline-block; border:1.5px solid currentColor; border-radius:999px; padding:1px 9px; font-size:.82rem; font-weight:700; }
+  .selo.ativo { color:var(--ok); } .selo.pausado { color:var(--erro); }
+  small { color:#6b4a3a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>⚙ Administrador do sistema</h1>
+  <p><small>Cadastre negócios clientes, pause/reative e resete a senha do dono. Cada negócio ganha endereço próprio: <code>/&lt;slug&gt;/</code></small></p>
+
+  <form class="cartao" id="form-login">
+    <h2 style="margin-top:0">Entrar</h2>
+    <label for="email">E-mail</label>
+    <input type="email" id="email" autocomplete="username" required>
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" autocomplete="current-password" required>
+    <button>Entrar</button>
+    <p class="erro" id="erro-login" hidden></p>
+  </form>
+
+  <section id="area" hidden>
+    <div class="cartao">
+      <h2 style="margin-top:0">Negócios clientes</h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Negócio</th><th>Status</th><th>Dono</th><th>Pedidos (30 dias / total)</th><th>Ações</th></tr></thead>
+        <tbody id="lista"></tbody>
+      </table></div>
+      <p class="ok" id="aviso" hidden></p>
+    </div>
+
+    <form class="cartao" id="form-novo">
+      <h2 style="margin-top:0">＋ Cadastrar negócio novo</h2>
+      <div class="grade">
+        <div><label for="nome">Nome do negócio *</label><input id="nome" required placeholder="Ex.: Lanchonete da Ana"></div>
+        <div><label for="slug">Endereço (slug)</label><input id="slug" placeholder="automático pelo nome"></div>
+        <div><label for="whatsapp">WhatsApp (só números, com DDD)</label><input id="whatsapp" inputmode="numeric" placeholder="55119..."></div>
+        <div><label for="telefone">Telefone para exibição</label><input id="telefone" placeholder="(11) 9....-...."></div>
+        <div><label for="endereco">Endereço</label><input id="endereco" placeholder="Rua, número, bairro"></div>
+        <div><label for="cidade">Cidade</label><input id="cidade" value="São Paulo"></div>
+        <div><label for="cor">Cor principal</label><input type="color" id="cor" value="#c96a1b" style="height:46px;padding:4px"></div>
+        <div><label for="plano">Plano</label><input id="plano" placeholder="Ex.: mensal"></div>
+      </div>
+      <h2>Login do dono</h2>
+      <div class="grade">
+        <div><label for="donoNome">Nome do dono</label><input id="donoNome"></div>
+        <div><label for="donoEmail">E-mail do dono *</label><input type="email" id="donoEmail" required></div>
+        <div><label for="donoSenha">Senha inicial * (mín. 6)</label><input type="text" id="donoSenha" required minlength="6"></div>
+      </div>
+      <button>Cadastrar negócio</button>
+      <p class="erro" id="erro-novo" hidden></p>
+      <p class="ok" id="ok-novo" hidden></p>
+    </form>
+    <button class="secundario" id="sair">Sair</button>
+  </section>
+</main>
+<script>
+  var token = sessionStorage.getItem("sr-admin-token") || "";
+  var $ = function (s) { return document.querySelector(s); };
+  function api(caminho, opcoes) {
+    opcoes = opcoes || {};
+    opcoes.headers = Object.assign({ "Content-Type": "application/json", "Authorization": "Bearer " + token }, opcoes.headers || {});
+    return fetch(caminho, opcoes).then(function (r) {
+      return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || "Erro " + r.status); return j; });
+    });
+  }
+  function mostrar() {
+    $("#form-login").hidden = !!token;
+    $("#area").hidden = !token;
+    if (token) carregar();
+  }
+  function carregar() {
+    api("/api/admin/negocios").then(function (j) {
+      $("#lista").innerHTML = j.negocios.map(function (r) {
+        var ativo = r.status === "ativo";
+        return "<tr><td><strong>" + r.nome + "</strong><br><small><a href='/" + r.slug + "/' target='_blank'>/" + r.slug + "/</a></small></td>" +
+          "<td><span class='selo " + r.status + "'>" + (ativo ? "● Ativo" : "■ Pausado") + "</span></td>" +
+          "<td>" + (r.donoEmail || "—") + "</td>" +
+          "<td>" + r.pedidos30d + " / " + r.totalPedidos + "</td>" +
+          "<td><button class='secundario' data-acao='status' data-id='" + r.id + "' data-status='" + (ativo ? "pausado" : "ativo") + "'>" +
+            (ativo ? "Pausar" : "Reativar") + "</button>" +
+          "<button class='secundario' data-acao='senha' data-id='" + r.id + "'>Resetar senha do dono</button></td></tr>";
+      }).join("") || "<tr><td colspan='5'>Nenhum negócio ainda. Cadastre o primeiro abaixo.</td></tr>";
+    }).catch(function (e) { token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar(); $("#erro-login").textContent = e.message; $("#erro-login").hidden = false; });
+  }
+  $("#form-login").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("#email").value, senha: $("#senha").value }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro); return j; }); })
+      .then(function (j) { token = j.token; sessionStorage.setItem("sr-admin-token", token); mostrar(); })
+      .catch(function (e) { $("#erro-login").textContent = e.message; $("#erro-login").hidden = false; });
+  });
+  $("#form-novo").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("#erro-novo").hidden = true; $("#ok-novo").hidden = true;
+    api("/api/admin/negocios", { method: "POST", body: JSON.stringify({
+      nome: $("#nome").value, slug: $("#slug").value, whatsapp: $("#whatsapp").value,
+      telefoneExibicao: $("#telefone").value, endereco: $("#endereco").value, cidade: $("#cidade").value,
+      cores: { brasa: $("#cor").value }, plano: $("#plano").value,
+      donoNome: $("#donoNome").value, donoEmail: $("#donoEmail").value, donoSenha: $("#donoSenha").value
+    }) }).then(function (j) {
+      $("#ok-novo").innerHTML = "✓ Negócio criado: <a href='" + j.endereco + "' target='_blank'>" + j.endereco + "</a>" +
+        " — painel do dono em <a href='" + j.endereco + "painel/' target='_blank'>" + j.endereco + "painel/</a> (login: " + j.dono.email + ")";
+      $("#ok-novo").hidden = false;
+      ev.target.reset(); $("#cidade").value = "São Paulo";
+      carregar();
+    }).catch(function (e) { $("#erro-novo").textContent = e.message; $("#erro-novo").hidden = false; });
+  });
+  $("#lista").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.acao === "status") {
+      api("/api/admin/negocios/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) })
+        .then(carregar).catch(function (e) { alert(e.message); });
+    } else if (b.dataset.acao === "senha") {
+      var senha = prompt("Nova senha do dono (mín. 6 caracteres):");
+      if (!senha) return;
+      api("/api/admin/negocios/" + b.dataset.id + "/senha-dono", { method: "POST", body: JSON.stringify({ senha: senha }) })
+        .then(function () { $("#aviso").textContent = "✓ Senha do dono atualizada."; $("#aviso").hidden = false; })
+        .catch(function (e) { alert(e.message); });
+    }
+  });
+  $("#sair").addEventListener("click", function () {
+    token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar();
+  });
+  mostrar();
+</script>
+</body>
+</html>

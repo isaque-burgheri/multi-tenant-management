@@ -1,0 +1,16 @@
+# Multi-tenant management — gestão multi-cliente para negócios locais.
+# NÃO foi feito deploy. Antes do primeiro deploy:
+#   1. Criar UM D1 novo:        npx wrangler d1 create multi-tenant-management
+#   2. Trocar database_id abaixo pelo id retornado.
+#   3. Criar o projeto Pages:   npx wrangler pages project create multi-tenant-management
+#   4. Definir o segredo:       npx wrangler pages secret put SEGREDO_TOKEN --project-name multi-tenant-management
+#   5. AMBIENTE=producao nas variáveis do Pages (obriga o SEGREDO_TOKEN).
+# Nunca apontar para os D1/KV do Tia Moça ou do Sabor de Família.
+name = "multi-tenant-management"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "BANCO"
+database_name = "multi-tenant-management"
+database_id = "TROCAR-PELO-ID-DO-D1-NOVO"

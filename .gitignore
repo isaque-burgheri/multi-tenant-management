@@ -1,0 +1,4 @@
+node_modules/
+.wrangler/
+dados-locais.sqlite*
+.dev.vars

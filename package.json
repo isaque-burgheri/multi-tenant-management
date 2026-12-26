@@ -1,0 +1,12 @@
+{
+  "name": "multi-tenant-management",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/servidor-local.mjs",
+    "teste": "node --test testes/*.test.mjs",
+    "dev:cloudflare": "wrangler pages dev site --port 8788",
+    "deploy": "wrangler pages deploy site --project-name multi-tenant-management"
+  },
+  "devDependencies": { "wrangler": "4.173.1" }
+}

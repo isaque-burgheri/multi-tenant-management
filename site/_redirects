@@ -1,0 +1,18 @@
+# Multi-cliente: /<slug>/ é a home do negócio; /<slug>/<tela>/ abre a tela.
+# (A API /api/<slug>/... é atendida por functions/api/[[path]].js)
+/ /inicio.html 200
+/admin /admin/index.html 200
+/:slug /index.html 200
+/:slug/ /index.html 200
+/:slug/painel /painel/index.html 200
+/:slug/painel/ /painel/index.html 200
+/:slug/cozinha /cozinha/index.html 200
+/:slug/cozinha/ /cozinha/index.html 200
+/:slug/garcom /garcom/index.html 200
+/:slug/garcom/ /garcom/index.html 200
+/:slug/motoboy /motoboy/index.html 200
+/:slug/motoboy/ /motoboy/index.html 200
+/:slug/fidelidade /fidelidade/index.html 200
+/:slug/fidelidade/ /fidelidade/index.html 200
+/:slug/pedido /pedido/index.html 200
+/:slug/pedido/ /pedido/index.html 200

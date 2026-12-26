@@ -1,0 +1,104 @@
+// ============================================================================
+// IDENTIDADE MULTI-CLIENTE — não há mais negócio fixo neste arquivo.
+//
+// O slug vem do endereço (/<slug>/...). A identidade (nome, cores, logo,
+// WhatsApp, horário...) é buscada do cadastro daquele negócio em
+// /api/<slug>/loja e aplicada nas páginas. Chamadas /api/... das telas são
+// reescritas automaticamente para /api/<slug>/..., e o armazenamento local
+// ganha prefixo do slug (login de um negócio não vaza para outro).
+// ============================================================================
+(function () {
+  var partes = location.pathname.split("/").filter(Boolean);
+  var slug = partes[0] || "";
+  window.SLUG = slug;
+
+  // --- armazenamento local separado por negócio ---
+  try {
+    var ls = window.localStorage;
+    var get = ls.getItem.bind(ls), set = ls.setItem.bind(ls), del = ls.removeItem.bind(ls);
+    ls.getItem = function (k) { return get(slug + ":" + k); };
+    ls.setItem = function (k, v) { return set(slug + ":" + k, v); };
+    ls.removeItem = function (k) { return del(slug + ":" + k); };
+  } catch (e) {}
+
+  // --- fetch: /api/x vira /api/<slug>/x ---
+  var fetchOriginal = window.fetch.bind(window);
+  window.fetch = function (entrada, opcoes) {
+    if (typeof entrada === "string" && entrada.indexOf("/api/") === 0) {
+      entrada = "/api/" + slug + "/" + entrada.slice(5);
+    } else if (entrada === "/cardapio.json" || entrada === "cardapio.json") {
+      entrada = "/api/" + slug + "/cardapio";
+    }
+    return fetchOriginal(entrada, opcoes);
+  };
+
+  // --- identidade do cadastro (busca síncrona curta: as telas leem LOJA ao abrir) ---
+  var LOJA = {
+    nome: "Negócio", nomeCurto: "Negócio", cidade: "", endereco: [],
+    whatsapp: "", telefoneExibicao: "", instagram: "", siteUrl: location.origin + "/" + slug,
+    logo: "", hero: "", heroAlt: "",
+    cores: { marrom: "#3a2410", brasa: "#c96a1b", brasaEsc: "#9a4f10", creme: "#f6e9d6",
+             papel: "#fff8ee", borda: "#e6d3bb", texto2: "#6b4a3a", verde: "#1f9d55", vermelho: "#c0392b" },
+    horario: { fuso: "America/Sao_Paulo", dias: [1,2,3,4,5,6], abreMin: 570, fechaMin: 1200, fechaTexto: "20:00" },
+    entrega: { lat: 0, lon: 0, raioKmPadrao: 7.2, taxa: { base: 5, kmBase: 3, porKm: 2 } },
+    padroes: { pix: { chave: "", nome: "", cidade: "", exemplo: true }, avaliacao: "" },
+    wallet: { issuerName: "", programName: "", logoAlt: "", prefixoCodigo: "SR:" }
+  };
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "/api/" + slug + "/loja", false);
+    xhr.send();
+    if (xhr.status === 200) {
+      var dados = JSON.parse(xhr.responseText);
+      for (var k in dados) LOJA[k] = dados[k];
+      LOJA.siteUrl = location.origin + "/" + slug;
+    }
+  } catch (e) {}
+  window.LOJA = LOJA;
+
+  // --- aplica cores/textos marcados, como no sistema original ---
+  var vars = {
+    "--marrom": LOJA.cores.marrom, "--brasa": LOJA.cores.brasa,
+    "--brasa-esc": LOJA.cores.brasaEsc, "--creme": LOJA.cores.creme,
+    "--papel": LOJA.cores.papel, "--borda": LOJA.cores.borda,
+    "--texto2": LOJA.cores.texto2, "--verde": LOJA.cores.verde,
+    "--vermelho": LOJA.cores.vermelho
+  };
+  for (var v in vars) document.documentElement.style.setProperty(v, vars[v]);
+  function trocar(txt) {
+    return String(txt)
+      .replace(/\{nome\}/g, LOJA.nome).replace(/\{nomeCurto\}/g, LOJA.nomeCurto)
+      .replace(/\{cidade\}/g, LOJA.cidade).replace(/\{whatsapp\}/g, LOJA.whatsapp)
+      .replace(/\{telefone\}/g, LOJA.telefoneExibicao).replace(/\{instagram\}/g, LOJA.instagram)
+      .replace(/\{endereco1\}/g, LOJA.endereco[0] || "");
+  }
+  if (document.title) document.title = trocar(document.title);
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", LOJA.cores.marrom);
+  function aplicar() {
+    document.querySelectorAll("[data-loja]").forEach(function (n) {
+      var campo = n.getAttribute("data-loja");
+      if (campo === "endereco") n.innerHTML = LOJA.endereco.join("<br>");
+      else if (LOJA[campo] != null) n.textContent = LOJA[campo];
+    });
+    document.querySelectorAll("[data-loja-texto]").forEach(function (n) {
+      n.textContent = trocar(n.getAttribute("data-loja-texto"));
+    });
+    document.querySelectorAll("[data-loja-href]").forEach(function (n) {
+      n.href = trocar(n.getAttribute("data-loja-href"));
+    });
+    // Links internos ganham o slug: /painel vira /<slug>/painel etc.
+    document.querySelectorAll('a[href^="/"]').forEach(function (n) {
+      var href = n.getAttribute("href");
+      if (/^\/(painel|cozinha|garcom|motoboy|fidelidade|pedido)(\/|$|\?|#)/.test(href)) {
+        n.setAttribute("href", "/" + slug + href);
+      } else if (href === "/") {
+        n.setAttribute("href", "/" + slug + "/");
+      }
+    });
+    if (LOJA.logo) document.querySelectorAll("[data-loja-logo]").forEach(function (n) { n.src = LOJA.logo; });
+    if (LOJA.hero) document.querySelectorAll("[data-loja-hero]").forEach(function (n) { n.src = LOJA.hero; n.alt = LOJA.heroAlt || LOJA.nome; });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", aplicar);
+  else aplicar();
+})();
