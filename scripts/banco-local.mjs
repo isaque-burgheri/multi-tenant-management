@@ -20,7 +20,16 @@ export function bancoLocal(caminho = ":memory:") {
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   return {
     prepare: (sql) => new Consulta(db, sql),
-    batch: async (consultas) => { for (const c of consultas) await c.run(); return []; },
+    // Igual ao D1: batch é transacional (tudo ou nada).
+    batch: async (consultas) => {
+      db.exec("BEGIN");
+      try {
+        const saida = [];
+        for (const c of consultas) saida.push(await c.run());
+        db.exec("COMMIT");
+        return saida;
+      } catch (e) { db.exec("ROLLBACK"); throw e; }
+    },
     _db: db
   };
 }

@@ -16,7 +16,8 @@
   .grade { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
   @media (max-width:640px){ .grade{grid-template-columns:1fr;} }
   button { background:var(--acao); color:#fff; border:0; border-radius:9px; padding:12px 18px; font-size:1rem; font-weight:700; cursor:pointer; margin-top:16px; }
-  button.secundario { background:#fff; color:var(--texto); border:1px solid var(--borda); padding:8px 12px; font-size:.9rem; margin:0 6px 0 0; }
+  button.secundario { background:#fff; color:var(--texto); border:1px solid var(--borda); padding:8px 12px; font-size:.9rem; margin:0 6px 6px 0; }
+  button.perigo { color:var(--erro); border:1.5px dashed var(--erro); font-weight:700; }
   .erro { color:var(--erro); font-weight:600; } .ok { color:var(--ok); font-weight:600; }
   table { width:100%; border-collapse:collapse; font-size:.95rem; }
   th, td { text-align:left; padding:9px 6px; border-bottom:1px solid var(--borda); vertical-align:top; }
@@ -28,7 +29,7 @@
 <body>
 <main>
   <h1>⚙ Administrador do sistema</h1>
-  <p><small>Cadastre negócios, pause/reative e resete a senha do dono. Cada negócio ganha endereço próprio: <code>/&lt;slug&gt;/</code></small></p>
+  <p><small>Cadastre negócios, pause/reative, resete a senha do dono ou exclua um negócio de teste. Cada negócio ganha endereço próprio: <code>/&lt;slug&gt;/</code></small></p>
 
   <form class="cartao" id="form-login">
     <h2 style="margin-top:0">Entrar</h2>
@@ -47,6 +48,9 @@
         <thead><tr><th>Negócio</th><th>Status</th><th>Dono</th><th>Pedidos (30 dias / total)</th><th>Ações</th></tr></thead>
         <tbody id="lista"></tbody>
       </table></div>
+      <p><small><strong>Pausar é reversível</strong> — o negócio sai do ar e volta quando você reativar, sem perder nada.
+      <strong>🗑 Excluir apaga tudo para sempre</strong>: pedidos, clientes, fidelidade, cardápio e o login do dono.
+      Use excluir só para negócio de teste ou cadastro errado.</small></p>
       <p class="ok" id="aviso" hidden></p>
     </div>
 
@@ -112,7 +116,8 @@
           "<td>" + r.pedidos30d + " / " + r.totalPedidos + "</td>" +
           "<td><button class='secundario' data-acao='status' data-id='" + r.id + "' data-status='" + (ativo ? "pausado" : "ativo") + "'>" +
             (ativo ? "Pausar" : "Reativar") + "</button>" +
-          "<button class='secundario' data-acao='senha' data-id='" + r.id + "'>Resetar senha do dono</button></td></tr>";
+          "<button class='secundario' data-acao='senha' data-id='" + r.id + "'>Resetar senha do dono</button>" +
+          "<button class='secundario perigo' data-acao='excluir' data-id='" + r.id + "' data-slug='" + r.slug + "' data-nome='" + r.nome.replace(/'/g, "") + "'>🗑 Excluir</button></td></tr>";
       }).join("") || "<tr><td colspan='5'>Nenhum negócio ainda. Cadastre o primeiro abaixo.</td></tr>";
     }).catch(function (e) { token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar(); $("#erro-login").textContent = e.message; $("#erro-login").hidden = false; });
   }
@@ -152,6 +157,19 @@
       var email = prompt("E-mail do dono, opcional (deixe vazio para manter o atual):", "");
       api("/api/admin/negocios/" + b.dataset.id + "/senha-dono", { method: "POST", body: JSON.stringify({ senha: senha, donoUsuario: usuario || "", donoEmailContato: email || "" }) })
         .then(function () { $("#aviso").textContent = "✓ Senha do dono atualizada."; $("#aviso").hidden = false; })
+        .catch(function (e) { alert(e.message); });
+    } else if (b.dataset.acao === "excluir") {
+      var digitado = prompt("🗑 EXCLUIR PARA SEMPRE o negócio \"" + b.dataset.nome + "\" (/" + b.dataset.slug + "/)?\n\n" +
+        "Apaga pedidos, clientes, fidelidade, cardápio e o login do dono. Não tem volta.\n" +
+        "Se a ideia é só tirar do ar por um tempo, cancele e use Pausar (reversível).\n\n" +
+        "Para confirmar, digite o endereço exato: " + b.dataset.slug);
+      if (digitado == null) return;
+      if (digitado.trim() !== b.dataset.slug) { alert("Endereço digitado não bate. Nada foi excluído."); return; }
+      api("/api/admin/negocios/" + b.dataset.id, { method: "DELETE", body: JSON.stringify({ confirmaSlug: digitado.trim() }) })
+        .then(function () {
+          $("#aviso").textContent = "✓ Negócio /" + b.dataset.slug + "/ excluído com todos os dados dele.";
+          $("#aviso").hidden = false; carregar();
+        })
         .catch(function (e) { alert(e.message); });
     }
   });

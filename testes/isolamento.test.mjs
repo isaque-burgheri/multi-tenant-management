@@ -203,3 +203,61 @@ test("fluxo completo num negócio: pedido do site, cozinha, motoboy, selo", asyn
     { corpo: { nome: "Maria", telefone: "(11) 97777-6666" } });
   assert.equal(cartao.dados.cartao.selos, 1);
 });
+
+test("admin exclui negócio de teste com tudo dele, sem tocar nos outros", async () => {
+  const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
+    nome: "Cliente Teste Excluir", donoNome: "Teste", donoUsuario: "teste-excluir",
+    donoSenha: "teste12345" } });
+  assert.equal(novo.status, 201);
+  const id = novo.dados.negocio.id;
+  assert.equal(novo.dados.negocio.slug, "cliente-teste-excluir");
+  const tokenTeste = (await login("cliente-teste-excluir", "teste-excluir", "teste12345")).dados.token;
+  assert.ok(tokenTeste, "dono do teste entra");
+  // Gera dados de verdade: pedido, fidelidade com cliente/selo e foto.
+  await chamar("PUT", "/api/cliente-teste-excluir/ajustes", { token: tokenTeste, corpo: {
+    fidelidade: { ativo: true, selos: 2, premio: "Brinde", minimo: 0 } } });
+  const pedido = await chamar("POST", "/api/cliente-teste-excluir/pedidos", { token: tokenTeste, corpo: {
+    cliente: "Cliente do Teste", telefone: "(11) 96666-5555", modo: "Entrega",
+    endereco: "Rua Teste, 1", pagamento: "Pix", status: "finalizado",
+    itens: [{ q: 1, nome: "Lanche da casa", preco: 20 }] } });
+  assert.equal(pedido.status, 200);
+  const foto = await chamar("POST", "/api/cliente-teste-excluir/foto",
+    { token: tokenTeste, corpo: new Uint8Array([137, 80, 78, 71]), tipo: "image/png" });
+  assert.equal(foto.status, 200);
+
+  // Sem token de admin, não exclui. Com slug digitado errado, não exclui.
+  assert.equal((await chamar("DELETE", "/api/admin/negocios/" + id,
+    { token: tokenTeste, corpo: { confirmaSlug: "cliente-teste-excluir" } })).status, 401);
+  assert.equal((await chamar("DELETE", "/api/admin/negocios/" + id,
+    { token: tokenAdmin, corpo: { confirmaSlug: "errado" } })).status, 400);
+  assert.equal((await chamar("GET", "/api/cliente-teste-excluir/loja")).status, 200,
+    "continua no ar após tentativas barradas");
+
+  // Exclusão certa: some o negócio e tudo que tinha a etiqueta dele.
+  const excl = await chamar("DELETE", "/api/admin/negocios/" + id,
+    { token: tokenAdmin, corpo: { confirmaSlug: "cliente-teste-excluir" } });
+  assert.equal(excl.status, 200);
+  assert.equal(excl.dados.excluido.slug, "cliente-teste-excluir");
+  assert.ok(excl.dados.apagados.pedidos >= 1, "pedidos apagados");
+  assert.ok(excl.dados.apagados.usuarios >= 1, "login do dono apagado");
+  assert.ok(excl.dados.apagados.configuracoes >= 1, "cardápio/ajustes apagados");
+  assert.equal((await chamar("GET", "/api/cliente-teste-excluir/loja")).status, 404);
+  assert.equal((await login("cliente-teste-excluir", "teste-excluir", "teste12345")).status, 404);
+  const lista = await chamar("GET", "/api/admin/negocios", { token: tokenAdmin });
+  assert.ok(!lista.dados.negocios.some((r) => r.slug === "cliente-teste-excluir"), "fora da lista do admin");
+
+  // Os outros negócios intactos: loja, pedido de B e login do admin.
+  assert.equal((await chamar("GET", "/api/" + A.slug + "/loja")).status, 200);
+  const quadroB = await chamar("GET", "/api/" + B.slug + "/pedidos", { token: tokenB });
+  assert.ok(quadroB.dados.pedidos.some((p) => p.id === pedidoB.id), "pedido de B intacto após exclusão");
+  assert.ok(lista.dados.negocios.some((r) => r.slug === A.slug), "A continua cadastrado");
+  assert.ok(lista.dados.negocios.some((r) => r.slug === B.slug), "B continua cadastrado");
+
+  // Endereço e login liberados: dá para cadastrar de novo com o mesmo slug.
+  const deNovo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
+    nome: "Cliente Teste Excluir", donoUsuario: "teste-excluir", donoSenha: "teste12345" } });
+  assert.equal(deNovo.status, 201);
+  const limpeza = await chamar("DELETE", "/api/admin/negocios/" + deNovo.dados.negocio.id,
+    { token: tokenAdmin, corpo: { confirmaSlug: "cliente-teste-excluir" } });
+  assert.equal(limpeza.status, 200);
+});
