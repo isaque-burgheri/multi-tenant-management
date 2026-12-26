@@ -72,6 +72,17 @@
       <p class="erro" id="erro-novo" hidden></p>
       <p class="ok" id="ok-novo" hidden></p>
     </form>
+    <form class="cartao" id="form-minha-senha">
+      <h2 style="margin-top:0">🔑 Trocar minha senha</h2>
+      <div class="grade">
+        <div><label for="senha-atual">Senha atual</label><input type="password" id="senha-atual" autocomplete="current-password" required></div>
+        <div><label for="senha-nova">Nova senha (mín. 6)</label><input type="password" id="senha-nova" autocomplete="new-password" required minlength="6"></div>
+        <div><label for="senha-nova2">Repita a nova senha</label><input type="password" id="senha-nova2" autocomplete="new-password" required minlength="6"></div>
+      </div>
+      <button>Trocar minha senha</button>
+      <p class="erro" id="erro-minha-senha" hidden></p>
+      <p class="ok" id="ok-minha-senha" hidden></p>
+    </form>
     <button class="secundario" id="sair">Sair</button>
   </section>
 </main>
@@ -140,6 +151,21 @@
         .then(function () { $("#aviso").textContent = "✓ Senha do dono atualizada."; $("#aviso").hidden = false; })
         .catch(function (e) { alert(e.message); });
     }
+  });
+  $("#form-minha-senha").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("#erro-minha-senha").hidden = true; $("#ok-minha-senha").hidden = true;
+    if ($("#senha-nova").value !== $("#senha-nova2").value) {
+      $("#erro-minha-senha").textContent = "A nova senha e a repetição não batem.";
+      $("#erro-minha-senha").hidden = false; return;
+    }
+    api("/api/admin/minha-senha", { method: "POST", body: JSON.stringify({
+      senhaAtual: $("#senha-atual").value, senhaNova: $("#senha-nova").value
+    }) }).then(function () {
+      $("#ok-minha-senha").textContent = "✓ Senha trocada. Use a nova no próximo acesso.";
+      $("#ok-minha-senha").hidden = false;
+      ev.target.reset();
+    }).catch(function (e) { $("#erro-minha-senha").textContent = e.message; $("#erro-minha-senha").hidden = false; });
   });
   $("#sair").addEventListener("click", function () {
     token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar();
