@@ -140,7 +140,7 @@ test("token adulterado e token de motoboy de A não servem em B", async () => {
 
 test("admin cadastra negócio novo e ele já funciona isolado", async () => {
   const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
-    nome: "Marmitas da Ana", whatsapp: "5511911112222", endereco: "Rua Nova, 10",
+    nome: "Marmitas da Ana", categoria: "restaurante", whatsapp: "5511911112222", endereco: "Rua Nova, 10",
     donoNome: "Ana", donoUsuario: "ana-marmitas", donoEmailContato: "ana@marmitas.local", donoSenha: "ana12345",
     cores: { brasa: "#7a1fa2" } } });
   assert.equal(novo.status, 201);
@@ -213,7 +213,7 @@ test("fluxo completo num negócio: pedido do site, cozinha, motoboy, selo", asyn
 
 test("admin exclui negócio de teste com tudo dele, sem tocar nos outros", async () => {
   const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
-    nome: "Cliente Teste Excluir", donoNome: "Teste", donoUsuario: "teste-excluir",
+    nome: "Cliente Teste Excluir", categoria: "outro", donoNome: "Teste", donoUsuario: "teste-excluir",
     donoSenha: "teste12345" } });
   assert.equal(novo.status, 201);
   const id = novo.dados.negocio.id;
@@ -262,7 +262,7 @@ test("admin exclui negócio de teste com tudo dele, sem tocar nos outros", async
 
   // Endereço e login liberados: dá para cadastrar de novo com o mesmo slug.
   const deNovo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
-    nome: "Cliente Teste Excluir", donoUsuario: "teste-excluir", donoSenha: "teste12345" } });
+    nome: "Cliente Teste Excluir", categoria: "outro", donoUsuario: "teste-excluir", donoSenha: "teste12345" } });
   assert.equal(deNovo.status, 201);
   const limpeza = await chamar("DELETE", "/api/admin/negocios/" + deNovo.dados.negocio.id,
     { token: tokenAdmin, corpo: { confirmaSlug: "cliente-teste-excluir" } });
@@ -271,7 +271,7 @@ test("admin exclui negócio de teste com tudo dele, sem tocar nos outros", async
 
 test("pausa do admin: público fora do ar, dono continua trabalhando", async () => {
   const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
-    nome: "Cliente Teste Pausa", donoUsuario: "teste-pausa", donoSenha: "teste12345" } });
+    nome: "Cliente Teste Pausa", categoria: "restaurante", donoUsuario: "teste-pausa", donoSenha: "teste12345" } });
   assert.equal(novo.status, 201);
   const id = novo.dados.negocio.id;
   const slug = novo.dados.negocio.slug;
@@ -315,4 +315,61 @@ test("pausa do admin: público fora do ar, dono continua trabalhando", async () 
   // Limpeza.
   assert.equal((await chamar("DELETE", "/api/admin/negocios/" + id,
     { token: tokenAdmin, corpo: { confirmaSlug: slug } })).status, 200);
+});
+
+test("categoria obrigatória e modelo neutro por categoria, sem cara de outro negócio", async () => {
+  // Sem categoria (ou categoria inventada) não cadastra.
+  for (const corpo of [
+    { nome: "Sem Categoria", donoUsuario: "sem-cat", donoSenha: "teste12345" },
+    { nome: "Categoria Errada", categoria: "petshop", donoUsuario: "cat-errada", donoSenha: "teste12345" }
+  ]) {
+    assert.equal((await chamar("POST", "/api/admin/negocios",
+      { token: tokenAdmin, corpo })).status, 400);
+  }
+  const proibidos = ["Sabor de Família", "Tia Moça", "Sítio Conceição",
+    "Comida caseira, sabor de família", "Lanchonete e marmitex"];
+  const casos = [
+    { categoria: "restaurante", nome: "Restaurante Modelo", usuario: "rest-modelo",
+      espera: "Cardápio de exemplo", naoEspera: ["Corte de exemplo", "Lorem ipsum", "Pão francês"] },
+    { categoria: "padaria", nome: "Padaria Modelo", usuario: "pad-modelo",
+      espera: "Pão francês de exemplo", naoEspera: ["Corte de exemplo", "Lorem ipsum", "Prato de exemplo"] },
+    { categoria: "barbearia", nome: "Barbearia Modelo", usuario: "barb-modelo",
+      espera: "Corte de exemplo", naoEspera: ["marmitex", "Prato de exemplo", "Lorem ipsum", "Esmaltação"] },
+    { categoria: "salao", nome: "Salão Modelo", usuario: "salao-modelo",
+      espera: "Escova de exemplo", naoEspera: ["marmitex", "Lorem ipsum", "Esmaltação", "Pão francês"] },
+    { categoria: "manicure", nome: "Manicure Modelo", usuario: "mani-modelo",
+      espera: "Esmaltação de exemplo", naoEspera: ["marmitex", "Lorem ipsum", "Escova", "Pão francês"] },
+    { categoria: "outro", nome: "Negócio Genérico", usuario: "gen-modelo",
+      espera: "Lorem ipsum", naoEspera: ["marmitex", "Corte de exemplo", "Prato de exemplo", "Esmaltação"] }
+  ];
+  for (const c of casos) {
+    const novo = await chamar("POST", "/api/admin/negocios", { token: tokenAdmin, corpo: {
+      nome: c.nome, categoria: c.categoria, donoUsuario: c.usuario, donoSenha: "teste12345" } });
+    assert.equal(novo.status, 201, c.categoria + " cadastra");
+    assert.equal(novo.dados.negocio.categoria, c.categoria);
+    const slug = novo.dados.negocio.slug;
+    const loja = await chamar("GET", "/api/" + slug + "/loja");
+    assert.equal(loja.dados.nome, c.nome);
+    assert.equal(loja.dados.categoria, c.categoria);
+    assert.ok(loja.dados.textos && loja.dados.textos.titulo, "textos do modelo guardados");
+    assert.ok(loja.dados.textos.hero, "hero animado da categoria guardado");
+    if (["barbearia", "salao", "manicure"].includes(c.categoria)) {
+      assert.equal(loja.dados.textos.cta, "Agendar pelo WhatsApp");
+      assert.equal(loja.dados.textos.servico, true);
+    }
+    const cardapio = await chamar("GET", "/api/" + slug + "/cardapio");
+    const tudo = JSON.stringify(loja.dados) + JSON.stringify(cardapio.dados);
+    assert.ok(tudo.includes(c.espera), c.categoria + " tem o modelo dela: " + c.espera);
+    for (const proibido of proibidos) {
+      assert.ok(!tudo.includes(proibido), c.categoria + " sem vazamento: " + proibido);
+    }
+    for (const nao of c.naoEspera) {
+      assert.ok(!tudo.toLowerCase().includes(nao.toLowerCase()),
+        c.categoria + " sem texto de outra categoria: " + nao);
+    }
+    // Limpeza: exclui o negócio do teste.
+    const excl = await chamar("DELETE", "/api/admin/negocios/" + novo.dados.negocio.id,
+      { token: tokenAdmin, corpo: { confirmaSlug: slug } });
+    assert.equal(excl.status, 200);
+  }
 });

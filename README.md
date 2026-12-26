@@ -97,10 +97,12 @@ local-only). The two original restaurant systems keep running untouched
 beside it until the address switch is approved.
 
 Redeploy is a grouped direct upload: build the worker bundle with
-`node scripts/build-worker.mjs`, upload the `site/` assets plus
-`_worker.js` to the Pages project (direct-upload API or
-`npx wrangler pages deploy site --project-name multi-tenant-management`
-with `_worker.js` inside `site/`). GitHub Actions
+`node scripts/build-worker.mjs`, then direct-upload API — manifest with
+the `site/` assets (including `_redirects`, hashes `sha256(content)[:32]`,
+check-missing → upload → upsert-hashes) and `_worker.js` as a **form
+field** of the deployment POST (branch `main`). Do NOT put `_worker.js`
+in the manifest (it becomes a static file and the API dies) and do NOT
+send `_redirects` as a form field (assets start 404ing). GitHub Actions
 (`.github/workflows/testes.yml`) runs the isolation suite on every push.
 
 Docs: [migration](docs/migracao.md) ·
@@ -140,4 +142,12 @@ toda tabela de negócio tem `negocio_id`; nenhuma consulta a dado de negócio
 acontece fora da classe `Acesso`, que exige a etiqueta e filtra por ela
 sempre; quem manda no acesso é o token de login, não o endereço digitado.
 Negócio novo é cadastro no painel `/admin/`, não deploy — e custa R$ 0 no
-plano gratuito até centenas de negócios.
+plano gratuito até centenas de negócios. O cadastro pede a **categoria** (restaurante, padaria, barbearia, salão de
+beleza, manicure ou outro/genérico) e o negócio nasce com textos, cores e
+itens de exemplo neutros daquela categoria (`MODELOS_CATEGORIA` em
+`lib/app.js`) — nunca com a cara de outro negócio; o dono edita depois no
+painel. Restaurante/padaria usam o fluxo de pedido; barbearia/salão/
+manicure são vitrine de serviços com agendamento pelo WhatsApp. A página
+pública tem hero animado leve por categoria (CSS/JS próprio, só
+transform/opacity, respeita `prefers-reduced-motion`) e espaço para vídeo
+de fundo opcional por negócio (`textos.videoHero`) no futuro.

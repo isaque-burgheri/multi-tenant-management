@@ -114,6 +114,97 @@
         n.setAttribute("href", "/" + slug + "/");
       }
     });
+    // Marca sempre com o nome do próprio negócio.
+    document.querySelectorAll("[data-marca-nome]").forEach(function (n) {
+      n.textContent = String(LOJA.nomeCurto || LOJA.nome).toUpperCase();
+    });
+    // Textos do modelo da categoria (negócio novo). Negócio antigo sem
+    // textos guardados mantém os textos que já estão na página.
+    if (LOJA.textos) {
+      var T = LOJA.textos;
+      document.querySelectorAll("[data-texto]").forEach(function (n) {
+        var campo = n.getAttribute("data-texto");
+        if (T[campo]) n.textContent = T[campo];
+      });
+      if (Array.isArray(T.selos)) document.querySelectorAll("[data-texto-selos]").forEach(function (n) {
+        n.innerHTML = T.selos.map(function (x) {
+          return "<span>" + String(x).replace(/</g, "&lt;") + "</span>";
+        }).join("");
+      });
+      if (Array.isArray(T.destaques)) {
+        document.querySelectorAll("[data-destaque-titulo]").forEach(function (n) {
+          var d = T.destaques[Number(n.getAttribute("data-destaque-titulo"))];
+          if (d && d.titulo) n.textContent = d.titulo;
+        });
+        document.querySelectorAll("[data-destaque-texto]").forEach(function (n) {
+          var d = T.destaques[Number(n.getAttribute("data-destaque-texto"))];
+          if (d && d.texto) n.textContent = d.texto;
+        });
+      }
+    }
+    // Hero animado por categoria (leve, código próprio). Negócio antigo
+    // sem categoria é restaurante fundador: ingredientes flutuando.
+    var anim = (LOJA.textos && LOJA.textos.hero) ||
+      ({ restaurante: "ingredientes", padaria: "trigo", barbearia: "poste",
+         salao: "brilho", manicure: "unhas", outro: "fundo" }[LOJA.categoria] || "ingredientes");
+    document.querySelectorAll("[data-hero-anim]").forEach(function (caixa) {
+      var pecas = {
+        ingredientes: ["🍅", "🧀", "🌿", "🍔", "🧅"],
+        trigo: ["🌾", "🥐", "🍞", "☕", "🌾"],
+        poste: ["✂", "🪒"],
+        brilho: ["✦", "✦", "✦", "✦", "✦"],
+        unhas: ["💅", "✦", "💅", "✦"],
+        fundo: []
+      }[anim] || [];
+      var pos = [[8, 16], [78, 14], [64, 34], [88, 46], [18, 40]];
+      pecas.forEach(function (g, i) {
+        var el = document.createElement("span");
+        el.className = anim === "brilho" ? "brilho" : "flutua";
+        el.textContent = g;
+        el.style.left = pos[i % pos.length][0] + "%";
+        el.style.top = pos[i % pos.length][1] + "%";
+        el.style.animationDelay = (i * 0.9) + "s";
+        caixa.appendChild(el);
+      });
+      if (anim === "poste") {
+        var poste = document.createElement("span");
+        poste.className = "poste";
+        caixa.appendChild(poste);
+      }
+      if (anim === "fundo" || anim === "unhas" || anim === "brilho") {
+        for (var i = 0; i < 5; i++) {
+          var b = document.createElement("span");
+          b.className = "bolha";
+          var tam = 60 + i * 34;
+          b.style.width = b.style.height = tam + "px";
+          b.style.left = (6 + i * 19) + "%";
+          b.style.top = (10 + (i % 3) * 16) + "%";
+          b.style.animationDelay = (i * 1.3) + "s";
+          caixa.appendChild(b);
+        }
+      }
+    });
+    // Vídeo de fundo opcional por negócio (futuro: vídeo gerado entra aqui,
+    // sem mudar a página). Só carrega se houver URL guardada nos textos.
+    if (LOJA.textos && LOJA.textos.videoHero) {
+      var heroSec = document.querySelector(".hero");
+      if (heroSec && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        var video = document.createElement("video");
+        video.className = "fundo-video";
+        video.src = LOJA.textos.videoHero;
+        video.autoplay = true; video.muted = true; video.loop = true;
+        video.playsInline = true; video.setAttribute("aria-hidden", "true");
+        heroSec.insertBefore(video, heroSec.firstChild);
+      }
+    }
+    // Categoria de serviço: botão principal agenda pelo WhatsApp.
+    if (LOJA.textos && LOJA.textos.ctaWhats && LOJA.whatsapp) {
+      document.querySelectorAll('[data-texto="cta"]').forEach(function (a) {
+        a.href = "https://wa.me/" + LOJA.whatsapp +
+          "?text=" + encodeURIComponent("Olá! Quero agendar um horário.");
+        a.target = "_blank"; a.rel = "noopener";
+      });
+    }
     if (LOJA.logo) document.querySelectorAll("[data-loja-logo]").forEach(function (n) { n.src = LOJA.logo; });
     if (LOJA.hero) document.querySelectorAll("[data-loja-hero]").forEach(function (n) { n.src = LOJA.hero; n.alt = LOJA.heroAlt || LOJA.nome; });
   }

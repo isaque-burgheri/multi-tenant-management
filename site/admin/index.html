@@ -57,6 +57,16 @@
     <form class="cartao" id="form-novo">
       <h2 style="margin-top:0">＋ Cadastrar negócio novo</h2>
       <div class="grade">
+        <div><label for="categoria">Categoria *</label>
+          <select id="categoria" required>
+            <option value="restaurante">🍽 Restaurante</option>
+            <option value="padaria">🥐 Padaria</option>
+            <option value="barbearia">✂ Barbearia</option>
+            <option value="salao">💇 Salão de beleza</option>
+            <option value="manicure">💅 Manicure</option>
+            <option value="outro">◻ Outro / Genérico</option>
+          </select>
+          <small>O negócio nasce com textos, cores e itens de exemplo da categoria — nada de outro negócio.</small></div>
         <div><label for="nome">Nome do negócio *</label><input id="nome" required placeholder="Ex.: Lanchonete da Ana"></div>
         <div><label for="slug">Endereço (slug)</label><input id="slug" placeholder="automático pelo nome"></div>
         <div><label for="whatsapp">WhatsApp (só números, com DDD)</label><input id="whatsapp" inputmode="numeric" placeholder="55119..."></div>
@@ -110,7 +120,8 @@
     api("/api/admin/negocios").then(function (j) {
       $("#lista").innerHTML = j.negocios.map(function (r) {
         var ativo = r.status === "ativo";
-        return "<tr><td><strong>" + r.nome + "</strong><br><small><a href='/" + r.slug + "/' target='_blank'>/" + r.slug + "/</a></small></td>" +
+        var rotuloCat = { restaurante: "🍽 Restaurante", padaria: "🥐 Padaria", barbearia: "✂ Barbearia", salao: "💇 Salão", manicure: "💅 Manicure", outro: "◻ Outro" }[r.categoria] || "";
+        return "<tr><td><strong>" + r.nome + "</strong>" + (rotuloCat ? " <small>" + rotuloCat + "</small>" : "") + "<br><small><a href='/" + r.slug + "/' target='_blank'>/" + r.slug + "/</a></small></td>" +
           "<td><span class='selo " + r.status + "'>" + (ativo ? "● Ativo" : "■ Pausado") + "</span></td>" +
           "<td>" + (r.donoLogin || "—") + (r.donoEmail && r.donoEmail !== r.donoLogin ? "<br><small>" + r.donoEmail + "</small>" : "") + "</td>" +
           "<td>" + r.pedidos30d + " / " + r.totalPedidos + "</td>" +
@@ -133,7 +144,7 @@
     ev.preventDefault();
     $("#erro-novo").hidden = true; $("#ok-novo").hidden = true;
     api("/api/admin/negocios", { method: "POST", body: JSON.stringify({
-      nome: $("#nome").value, slug: $("#slug").value, whatsapp: $("#whatsapp").value,
+      nome: $("#nome").value, categoria: $("#categoria").value, slug: $("#slug").value, whatsapp: $("#whatsapp").value,
       telefoneExibicao: $("#telefone").value, endereco: $("#endereco").value, cidade: $("#cidade").value,
       cores: { brasa: $("#cor").value }, plano: $("#plano").value,
       donoNome: $("#donoNome").value, donoUsuario: $("#donoEmail").value, donoEmailContato: $("#donoEmailContato").value, donoSenha: $("#donoSenha").value
@@ -190,6 +201,10 @@
   });
   $("#sair").addEventListener("click", function () {
     token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar();
+  });
+  var corDaCategoria = { restaurante: "#c96a1b", padaria: "#d98e32", barbearia: "#b08d57", salao: "#a86a8a", manicure: "#c25e7e", outro: "#4a6fa5" };
+  $("#categoria").addEventListener("change", function () {
+    $("#cor").value = corDaCategoria[$("#categoria").value] || "#c96a1b";
   });
   mostrar();
 </script>
