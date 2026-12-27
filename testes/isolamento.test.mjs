@@ -383,3 +383,20 @@ test("categoria obrigatória e modelo neutro por categoria, sem cara de outro ne
     assert.equal(excl.status, 200);
   }
 });
+
+test("mão interativa só na manicure: loader gated por categoria e arquivo presente", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const loja = await readFile(new URL("../site/loja.js", import.meta.url), "utf8");
+  const mao = await readFile(new URL("../site/manicure.js", import.meta.url), "utf8");
+  // Loader só carrega na categoria manicure, página pública, não pausado.
+  assert.ok(loja.includes('LOJA.categoria === "manicure"'), "loader gated por categoria");
+  assert.ok(loja.includes('sm.src = "/manicure.js"'), "loader aponta para /manicure.js");
+  // O próprio arquivo também se recusa fora da manicure.
+  assert.ok(mao.includes('LOJA.categoria !== "manicure"'), "manicure.js se recusa fora da categoria");
+  // Interações prometidas existem no código.
+  for (const trecho of ["Sortear cor", "francesinha", "filha-unica", "amendoada",
+                        "data-unha", "Agendar pelo WhatsApp com essa escolha",
+                        "prefers-reduced-motion"]) {
+    assert.ok(mao.includes(trecho), "mão interativa tem: " + trecho);
+  }
+});

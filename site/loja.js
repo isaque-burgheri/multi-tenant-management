@@ -258,6 +258,13 @@
         a.target = "_blank"; a.rel = "noopener";
       });
     }
+    // Mão interativa: só na página pública da categoria manicure.
+    if (LOJA.categoria === "manicure" && !tela && !LOJA.pausado &&
+        !document.querySelector('script[src="/manicure.js"]')) {
+      var sm = document.createElement("script");
+      sm.src = "/manicure.js";
+      document.body.appendChild(sm);
+    }
     if (LOJA.logo) document.querySelectorAll("[data-loja-logo]").forEach(function (n) { n.src = LOJA.logo; });
     if (LOJA.hero) document.querySelectorAll("[data-loja-hero]").forEach(function (n) { n.src = LOJA.hero; n.alt = LOJA.heroAlt || LOJA.nome; });
   }
