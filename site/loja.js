@@ -145,10 +145,23 @@
     // Hero animado por categoria (leve, código próprio). Negócio antigo
     // sem categoria é restaurante fundador: ingredientes flutuando.
     var anim = (LOJA.textos && LOJA.textos.hero) ||
-      ({ restaurante: "ingredientes", padaria: "trigo", barbearia: "poste",
+      ({ restaurante: "ingredientes", pizzaria: "ingredientes", padaria: "trigo", barbearia: "poste",
          salao: "brilho", manicure: "unhas", outro: "fundo" }[LOJA.categoria] || "ingredientes");
+    // Vídeo de fundo do modelo da categoria: poster aparece já; o vídeo
+    // só carrega sem prefers-reduced-motion, sem economia de dados e
+    // fora de conexão muito lenta. Fundador sem textos não ganha vídeo.
+    var T2 = LOJA.textos || {};
+    var conexao = navigator.connection || {};
+    var podeVideo = !!(T2.videoHero && document.querySelector(".hero") &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      !conexao.saveData && !/^(slow-2g|2g)$/.test(conexao.effectiveType || ""));
+    if (T2.posterHero && !LOJA.hero) {
+      document.querySelectorAll("[data-loja-hero]").forEach(function (n) {
+        n.src = T2.posterHero; n.alt = "";
+      });
+    }
     document.querySelectorAll("[data-hero-anim]").forEach(function (caixa) {
-      var pecas = {
+      var pecas = podeVideo ? [] : {
         ingredientes: ["🍅", "🧀", "🌿", "🍔", "🧅"],
         trigo: ["🌾", "🥐", "🍞", "☕", "🌾"],
         poste: ["✂", "🪒"],
@@ -184,18 +197,28 @@
         }
       }
     });
-    // Vídeo de fundo opcional por negócio (futuro: vídeo gerado entra aqui,
-    // sem mudar a página). Só carrega se houver URL guardada nos textos.
-    if (LOJA.textos && LOJA.textos.videoHero) {
+    if (podeVideo) {
       var heroSec = document.querySelector(".hero");
-      if (heroSec && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        var video = document.createElement("video");
-        video.className = "fundo-video";
-        video.src = LOJA.textos.videoHero;
-        video.autoplay = true; video.muted = true; video.loop = true;
-        video.playsInline = true; video.setAttribute("aria-hidden", "true");
-        heroSec.insertBefore(video, heroSec.firstChild);
+      var video = document.createElement("video");
+      video.className = "fundo-video";
+      video.muted = true; video.loop = true; video.autoplay = true;
+      video.playsInline = true; video.preload = "metadata";
+      video.setAttribute("aria-hidden", "true");
+      video.setAttribute("tabindex", "-1");
+      if (T2.posterHero) video.poster = T2.posterHero;
+      video.src = T2.videoHero;
+      heroSec.insertBefore(video, heroSec.firstChild);
+      var tocar = function () { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); };
+      tocar();
+      // Pausa fora da tela / aba escondida: economiza bateria e dados.
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) tocar(); else video.pause(); });
+        }, { threshold: 0.05 }).observe(heroSec);
       }
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) video.pause(); else tocar();
+      });
     }
     // Categoria de serviço: botão principal agenda pelo WhatsApp.
     if (LOJA.textos && LOJA.textos.ctaWhats && LOJA.whatsapp) {

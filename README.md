@@ -105,6 +105,19 @@ in the manifest (it becomes a static file and the API dies) and do NOT
 send `_redirects` as a form field (assets start 404ing). GitHub Actions
 (`.github/workflows/testes.yml`) runs the isolation suite on every push.
 
+Category hero videos live in `site/media/hero-<categoria>.mp4` (+ `.webp`
+poster): restaurante, pizzaria, padaria, barbearia, salão and manicure —
+720p, no audio, 0.45–0.76 MB each, generated with Muse Video and
+compressed with ffmpeg. A new business is born with its category video as
+hero background (`textos.videoHero`/`posterHero`); the poster shows
+immediately and the video only loads without `prefers-reduced-motion`,
+without data-saver and off very slow connections, pausing off-screen.
+Genérico has no video. Founder businesses without stored `textos` keep
+their current page. To restore/replace a video, drop the new file in
+`site/media/` keeping the name (or point `videoHero` elsewhere) and
+redeploy; originals were generated 2026-12-26 and compressed from
+1280×720 masters kept outside the repo.
+
 Docs: [migration](docs/migracao.md) ·
 [Google Wallet](docs/google-wallet.md) · [backups](docs/backup.md)
 

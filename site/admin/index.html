@@ -60,6 +60,7 @@
         <div><label for="categoria">Categoria *</label>
           <select id="categoria" required>
             <option value="restaurante">🍽 Restaurante</option>
+            <option value="pizzaria">🍕 Pizzaria</option>
             <option value="padaria">🥐 Padaria</option>
             <option value="barbearia">✂ Barbearia</option>
             <option value="salao">💇 Salão de beleza</option>
@@ -120,7 +121,7 @@
     api("/api/admin/negocios").then(function (j) {
       $("#lista").innerHTML = j.negocios.map(function (r) {
         var ativo = r.status === "ativo";
-        var rotuloCat = { restaurante: "🍽 Restaurante", padaria: "🥐 Padaria", barbearia: "✂ Barbearia", salao: "💇 Salão", manicure: "💅 Manicure", outro: "◻ Outro" }[r.categoria] || "";
+        var rotuloCat = { restaurante: "🍽 Restaurante", pizzaria: "🍕 Pizzaria", padaria: "🥐 Padaria", barbearia: "✂ Barbearia", salao: "💇 Salão", manicure: "💅 Manicure", outro: "◻ Outro" }[r.categoria] || "";
         return "<tr><td><strong>" + r.nome + "</strong>" + (rotuloCat ? " <small>" + rotuloCat + "</small>" : "") + "<br><small><a href='/" + r.slug + "/' target='_blank'>/" + r.slug + "/</a></small></td>" +
           "<td><span class='selo " + r.status + "'>" + (ativo ? "● Ativo" : "■ Pausado") + "</span></td>" +
           "<td>" + (r.donoLogin || "—") + (r.donoEmail && r.donoEmail !== r.donoLogin ? "<br><small>" + r.donoEmail + "</small>" : "") + "</td>" +
@@ -202,7 +203,7 @@
   $("#sair").addEventListener("click", function () {
     token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar();
   });
-  var corDaCategoria = { restaurante: "#c96a1b", padaria: "#d98e32", barbearia: "#b08d57", salao: "#a86a8a", manicure: "#c25e7e", outro: "#4a6fa5" };
+  var corDaCategoria = { restaurante: "#c96a1b", pizzaria: "#c93a1b", padaria: "#d98e32", barbearia: "#b08d57", salao: "#a86a8a", manicure: "#c25e7e", outro: "#4a6fa5" };
   $("#categoria").addEventListener("change", function () {
     $("#cor").value = corDaCategoria[$("#categoria").value] || "#c96a1b";
   });

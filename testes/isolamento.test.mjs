@@ -331,6 +331,8 @@ test("categoria obrigatória e modelo neutro por categoria, sem cara de outro ne
   const casos = [
     { categoria: "restaurante", nome: "Restaurante Modelo", usuario: "rest-modelo",
       espera: "Cardápio de exemplo", naoEspera: ["Corte de exemplo", "Lorem ipsum", "Pão francês"] },
+    { categoria: "pizzaria", nome: "Pizzaria Modelo", usuario: "pizza-modelo",
+      espera: "Pizza de exemplo", naoEspera: ["Corte de exemplo", "Lorem ipsum", "Pão francês", "Esmaltação"] },
     { categoria: "padaria", nome: "Padaria Modelo", usuario: "pad-modelo",
       espera: "Pão francês de exemplo", naoEspera: ["Corte de exemplo", "Lorem ipsum", "Prato de exemplo"] },
     { categoria: "barbearia", nome: "Barbearia Modelo", usuario: "barb-modelo",
@@ -353,6 +355,14 @@ test("categoria obrigatória e modelo neutro por categoria, sem cara de outro ne
     assert.equal(loja.dados.categoria, c.categoria);
     assert.ok(loja.dados.textos && loja.dados.textos.titulo, "textos do modelo guardados");
     assert.ok(loja.dados.textos.hero, "hero animado da categoria guardado");
+    if (c.categoria === "outro") {
+      assert.ok(!loja.dados.textos.videoHero, "genérico nasce sem vídeo");
+    } else {
+      assert.equal(loja.dados.textos.videoHero, "/media/hero-" + c.categoria + ".mp4",
+        c.categoria + " nasce com o vídeo dela");
+      assert.equal(loja.dados.textos.posterHero, "/media/hero-" + c.categoria + ".webp",
+        c.categoria + " nasce com o poster dela");
+    }
     if (["barbearia", "salao", "manicure"].includes(c.categoria)) {
       assert.equal(loja.dados.textos.cta, "Agendar pelo WhatsApp");
       assert.equal(loja.dados.textos.servico, true);
