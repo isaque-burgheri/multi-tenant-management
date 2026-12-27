@@ -152,9 +152,12 @@
     // fora de conexão muito lenta. Fundador sem textos não ganha vídeo.
     var T2 = LOJA.textos || {};
     var conexao = navigator.connection || {};
-    var podeVideo = !!(T2.videoHero && document.querySelector(".hero") &&
+    var temVideo = !!(T2.videoHero && document.querySelector(".hero"));
+    // Autoplay só sem reduced-motion, sem economia de dados e fora de 2g.
+    // Se não puder tocar sozinho, entra botão ▶ (nunca vídeo morto mudo).
+    var podeVideo = temVideo &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      !conexao.saveData && !/^(slow-2g|2g)$/.test(conexao.effectiveType || ""));
+      !conexao.saveData && !/^(slow-2g|2g)$/.test(conexao.effectiveType || "");
     if (T2.posterHero && !LOJA.hero) {
       document.querySelectorAll("[data-loja-hero]").forEach(function (n) {
         n.src = T2.posterHero; n.alt = "";
@@ -197,28 +200,55 @@
         }
       }
     });
-    if (podeVideo) {
+    if (temVideo) {
       var heroSec = document.querySelector(".hero");
       var video = document.createElement("video");
       video.className = "fundo-video";
-      video.muted = true; video.loop = true; video.autoplay = true;
-      video.playsInline = true; video.preload = "metadata";
+      // Atributos no HTML (não só propriedades): o Chrome mobile só libera
+      // autoplay mudo/inline se muted+playsinline estiverem declarados.
+      video.setAttribute("muted", ""); video.setAttribute("playsinline", "");
+      video.setAttribute("loop", ""); video.setAttribute("preload", "auto");
+      video.muted = true; video.defaultMuted = true; video.loop = true;
+      video.playsInline = true; video.preload = "auto";
       video.setAttribute("aria-hidden", "true");
       video.setAttribute("tabindex", "-1");
       if (T2.posterHero) video.poster = T2.posterHero;
-      video.src = T2.videoHero;
       heroSec.insertBefore(video, heroSec.firstChild);
-      var tocar = function () { var pr = video.play(); if (pr && pr.catch) pr.catch(function () {}); };
-      tocar();
-      // Pausa fora da tela / aba escondida: economiza bateria e dados.
-      if ("IntersectionObserver" in window) {
-        new IntersectionObserver(function (es) {
-          es.forEach(function (e) { if (e.isIntersecting) tocar(); else video.pause(); });
-        }, { threshold: 0.05 }).observe(heroSec);
+      var botao = null;
+      var mostrarBotao = function () {
+        if (botao) { botao.hidden = false; return; }
+        botao = document.createElement("button");
+        botao.type = "button"; botao.className = "btn-animacao";
+        botao.textContent = "▶ Ver animação";
+        botao.addEventListener("click", function () {
+          botao.hidden = true;
+          if (!video.src) video.src = T2.videoHero;
+          tocar(true);
+        });
+        heroSec.appendChild(botao);
+      };
+      var tocar = function (manual) {
+        if (!video.src) video.src = T2.videoHero;
+        var pr = video.play();
+        if (pr && pr.catch) pr.catch(function () { if (!manual) mostrarBotao(); });
+      };
+      if (podeVideo) {
+        video.src = T2.videoHero;
+        tocar(false);
+        // Se o play inicial foi cedo demais, tenta de novo quando houver dados.
+        video.addEventListener("canplay", function () { if (video.paused) tocar(false); });
+        // Pausa fora da tela / aba escondida: economiza bateria e dados.
+        if ("IntersectionObserver" in window) {
+          new IntersectionObserver(function (es) {
+            es.forEach(function (e) { if (e.isIntersecting) { if (video.paused) tocar(false); } else video.pause(); });
+          }, { threshold: 0.05 }).observe(heroSec);
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) video.pause(); else if (video.paused) tocar(false);
+        });
+      } else {
+        mostrarBotao();
       }
-      document.addEventListener("visibilitychange", function () {
-        if (document.hidden) video.pause(); else tocar();
-      });
     }
     // Categoria de serviço: botão principal agenda pelo WhatsApp.
     if (LOJA.textos && LOJA.textos.ctaWhats && LOJA.whatsapp) {

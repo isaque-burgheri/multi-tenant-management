@@ -58,7 +58,7 @@
 
   /* hero */
   .hero { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
-  .hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .hero picture, .hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -3; }
   .hero picture img { object-position: 100% 100%; }
   .hero picture img { animation: respira 18s ease-in-out infinite alternate; transform-origin: 60% 70%; }
   @keyframes respira { from { transform: scale(1.02); } to { transform: scale(1.1) translateY(-1.5%); } }
@@ -259,8 +259,14 @@
   .hero-anim .bolha { position: absolute; border-radius: 50%; opacity: .35;
     background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.85), rgba(255,255,255,0) 65%);
     animation: flutuar 9s ease-in-out infinite alternate; }
+  /* vídeo acima do poster (picture -3), abaixo do gradiente ::before (-1) */
   .hero video.fundo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: -2; }
   @media (max-width: 720px) { .hero video.fundo-video { bottom: auto; height: 56svh; } }
+  .hero .btn-animacao { position: absolute; right: 16px; top: calc(56svh - 58px); z-index: 3;
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px;
+    border: 2px solid rgba(246,233,214,.9); background: rgba(20,11,7,.72); color: #f6e9d6;
+    font: inherit; font-weight: 700; cursor: pointer; }
+  @media (min-width: 721px) { .hero .btn-animacao { top: auto; bottom: 24px; } }
   .hero .wrap > * { animation: entra .9s cubic-bezier(.2,.8,.2,1) both; }
   .hero .wrap > *:nth-child(2) { animation-delay: .12s; }
   .hero .wrap > *:nth-child(3) { animation-delay: .24s; }
