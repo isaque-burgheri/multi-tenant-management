@@ -394,7 +394,7 @@ test("mão interativa só na manicure: loader gated por categoria e arquivo pres
   // O próprio arquivo também se recusa fora da manicure.
   assert.ok(mao.includes('LOJA.categoria !== "manicure"'), "manicure.js se recusa fora da categoria");
   // Interações prometidas existem no código.
-  for (const trecho of ["Sortear cor", "francesinha", "filha-unica", "amendoada",
+  for (const trecho of ["Puxar a", "alavanca", "Cinco dedos, cinco designs", "mao-manicure.webp", "francesinha", "filha-unica", "amendoado",
                         "data-unha", "Agendar pelo WhatsApp com essa escolha",
                         "prefers-reduced-motion"]) {
     assert.ok(mao.includes(trecho), "mão interativa tem: " + trecho);

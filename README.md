@@ -118,6 +118,17 @@ their current page. To restore/replace a video, drop the new file in
 redeploy; originals were generated 2026-12-26 and compressed from
 1280×720 masters kept outside the repo.
 
+Manicure template also has an interactive realistic hand
+(`site/media/mao-manicure.webp`, 800×1000, ~50 KB, AI-generated
+2026-12-27): SVG nail masks calibrated over the photo paint each tapped
+design on the hand, and a slot-machine lever draws five different designs,
+one per finger (`site/manicure.js`, loaded only for the manicure
+category). The webp is binary and does not travel through the GitHub
+connector — it lives in the local commit and in the Pages deployment;
+to restore it, regenerate a top-view hand photo with long almond nude
+nails on a rose background, save it at that path and recalibrate the
+`UNHAS` coordinates in `site/manicure.js` if the framing changes.
+
 Docs: [migration](docs/migracao.md) ·
 [Google Wallet](docs/google-wallet.md) · [backups](docs/backup.md)
 
