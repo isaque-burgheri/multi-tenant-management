@@ -118,6 +118,22 @@ their current page. To restore/replace a video, drop the new file in
 redeploy; originals were generated 2026-12-26 and compressed from
 1280×720 masters kept outside the repo.
 
+Category templates also carry a premium design layer (`body.premium`,
+gated in `site/loja.js` to public pages of businesses with a stored
+category + `textos`; founders without them keep their current page):
+12-column grid, full-bleed hero video/photo (100svh on mobile too),
+giant display typography with tight tracking, palette sampled from
+each category poster (`PALETAS_FOTO` in `site/loja.js`), backdrop-blur
+glass (top bar, seals and a glass action bar over the hero with
+status + CTA), light scroll parallax (media vs. text, transform-only,
+off with `prefers-reduced-motion`), bento grid for highlights/menu
+items and staggered cascade entrances. Deploy note: asset endpoints are
+`/pages/assets/{check-missing,upload,upsert-hashes}` (no account
+prefix) and require an upload JWT from
+`GET /accounts/{id}/pages/projects/{project}/upload-token` sent as
+`Authorization: Bearer <jwt>` — upload the missing assets BEFORE
+creating the deployment, or pages 500 until they land.
+
 Manicure template also has an interactive realistic hand
 (`site/media/mao-manicure.webp`, 800×1000, ~50 KB, AI-generated
 2026-12-27): SVG nail masks calibrated over the photo paint each tapped

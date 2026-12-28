@@ -400,3 +400,28 @@ test("mão interativa só na manicure: loader gated por categoria e arquivo pres
     assert.ok(mao.includes(trecho), "mão interativa tem: " + trecho);
   }
 });
+
+test("premium: 8 termos de design só nos modelos com categoria", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const loja = await readFile(new URL("../site/loja.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../site/index.html", import.meta.url), "utf8");
+  // Gate: fundador sem categoria/textos não ganha body.premium.
+  assert.ok(loja.includes('LOJA.categoria && LOJA.textos && !tela'),
+    "premium gated por categoria+textos na página pública");
+  assert.ok(loja.includes('classList.add("premium")'), "liga body.premium");
+  // 4 paleta da foto + 5 barra de vidro + 6 parallax + 8 stagger no JS.
+  for (const trecho of ["PALETAS_FOTO", "barra-vidro", "requestAnimationFrame",
+                        "pre-stagger", "prefers-reduced-motion", "MutationObserver"]) {
+    assert.ok(loja.includes(trecho), "loja.js premium tem: " + trecho);
+  }
+  // 1 grid 12, 2 full bleed, 3 display, 5 blur 24, 7 bento, 8 cascata no CSS.
+  for (const trecho of ["repeat(12, 1fr)", "width: 100vw", "object-fit: cover",
+                        "letter-spacing: -0.05em", "blur(24px)",
+                        "grid-row: span 2", "calc(var(--i, 0) * 90ms)",
+                        "body.premium .pre-stagger { opacity: 1"]) {
+    assert.ok(html.includes(trecho), "CSS premium tem: " + trecho);
+  }
+  // Vídeo continua acima do poster e abaixo do gradiente.
+  assert.ok(html.includes("body.premium .hero picture { z-index: -3; }"), "poster -3");
+  assert.ok(html.includes("body.premium .hero video.fundo-video { z-index: -2; }"), "vídeo -2");
+});

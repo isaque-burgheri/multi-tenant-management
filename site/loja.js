@@ -258,6 +258,104 @@
         a.target = "_blank"; a.rel = "noopener";
       });
     }
+    // PREMIUM — 8 termos de design, só modelos base com categoria na
+    // página pública. Fundador sem categoria/textos não entra: visual
+    // atual preservado. (CSS em site/index.html, body.premium.)
+    if (LOJA.categoria && LOJA.textos && !tela && !LOJA.pausado) {
+      document.body.classList.add("premium");
+      document.body.setAttribute("data-categoria", LOJA.categoria);
+      // 4 · paleta da foto: cores amostradas dos posters de cada categoria
+      // (fundo escuro dominante, tom médio e luz do poster).
+      var PALETAS_FOTO = {
+        restaurante: ["#0f0301", "#653216", "#d9a05b"],
+        pizzaria:    ["#050000", "#6f1809", "#e09a52"],
+        padaria:     ["#2a0f04", "#9c4c1f", "#db9f62"],
+        barbearia:   ["#170304", "#531913", "#cbb8a6"],
+        salao:       ["#2a0a0c", "#80382b", "#db8e69"],
+        manicure:    ["#3a2436", "#9f5c81", "#f2c9d4"],
+        outro:       ["#14181f", "#37567f", "#9db8d9"]
+      };
+      var paleta = PALETAS_FOTO[LOJA.categoria] || PALETAS_FOTO.outro;
+      document.body.style.setProperty("--foto-fundo", paleta[0]);
+      document.body.style.setProperty("--foto-meio", paleta[1]);
+      document.body.style.setProperty("--foto-luz", paleta[2]);
+      var calmoPremium = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var heroPremium = document.querySelector(".hero");
+      // 5 · backdrop blur: barra de vidro fosco sobre o hero, com
+      // horário/status e o CTA principal (pedir ou agendar).
+      if (heroPremium && !heroPremium.querySelector(".barra-vidro")) {
+        var ctaHero = heroPremium.querySelector('[data-texto="cta"]');
+        var barra = document.createElement("div");
+        barra.className = "barra-vidro";
+        var quando = document.createElement("div"); quando.className = "quando";
+        var statusTxt = document.querySelector("#status span:last-child");
+        var bQuando = document.createElement("b");
+        bQuando.textContent = statusTxt && statusTxt.textContent ? statusTxt.textContent : "Horário de funcionamento";
+        var sQuando = document.createElement("span");
+        sQuando.textContent = (LOJA.endereco && LOJA.endereco[0]) || LOJA.cidade || "";
+        quando.appendChild(bQuando); quando.appendChild(sQuando);
+        barra.appendChild(quando);
+        if (ctaHero) {
+          var ctaBarra = document.createElement("a");
+          ctaBarra.className = "cta brasa";
+          ctaBarra.href = ctaHero.getAttribute("href") || "#cardapio";
+          if (ctaHero.target) { ctaBarra.target = ctaHero.target; ctaBarra.rel = "noopener"; }
+          ctaBarra.textContent = ctaHero.textContent;
+          barra.appendChild(ctaBarra);
+        }
+        heroPremium.appendChild(barra);
+      }
+      // 6 · parallax leve: mídia desce devagar, texto sobe e some —
+      // camadas em velocidades diferentes, só transform, com rAF.
+      if (heroPremium && !calmoPremium) {
+        var tickParallax = false;
+        var aplicarParallax = function () {
+          tickParallax = false;
+          var y = window.scrollY || 0, alt = heroPremium.offsetHeight || 1;
+          if (y > alt) return;
+          var midia = heroPremium.querySelectorAll("picture, video.fundo-video");
+          midia.forEach(function (m) {
+            m.style.transform = "translateY(" + (y * 0.22) + "px) scale(1.08)";
+          });
+          var conteudo = heroPremium.querySelector(".wrap");
+          if (conteudo) {
+            conteudo.style.transform = "translateY(" + (y * -0.08) + "px)";
+            conteudo.style.opacity = String(Math.max(0, 1 - y / (alt * 0.85)));
+          }
+        };
+        window.addEventListener("scroll", function () {
+          if (!tickParallax) { tickParallax = true; requestAnimationFrame(aplicarParallax); }
+        }, { passive: true });
+        aplicarParallax();
+      }
+      // 8 · stagger: blocos entram em cascata ao aparecer na tela.
+      // Itens do cardápio nascem depois (app.js): observa também o DOM.
+      var prepararStagger = function (raiz) {
+        var alvos = (raiz || document).querySelectorAll(
+          ".grade article, .info > div, .cat .item");
+        alvos.forEach(function (n, i) {
+          if (n.classList.contains("pre-stagger")) return;
+          n.style.setProperty("--i", String(i % 8));
+          if (calmoPremium || !("IntersectionObserver" in window)) return;
+          n.classList.add("pre-stagger");
+          ioStagger.observe(n);
+        });
+      };
+      var ioStagger = null;
+      if (!calmoPremium && "IntersectionObserver" in window) {
+        ioStagger = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add("vis"); ioStagger.unobserve(e.target); }
+          });
+        }, { rootMargin: "0px 0px -8% 0px" });
+      }
+      prepararStagger(document);
+      var caixaCats = document.querySelector("#categorias");
+      if (caixaCats && "MutationObserver" in window) {
+        new MutationObserver(function () { prepararStagger(caixaCats); })
+          .observe(caixaCats, { childList: true, subtree: true });
+      }
+    }
     // Mão interativa: só na página pública da categoria manicure.
     if (LOJA.categoria === "manicure" && !tela && !LOJA.pausado &&
         !document.querySelector('script[src="/manicure.js"]')) {

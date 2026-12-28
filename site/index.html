@@ -273,9 +273,133 @@
   .hero .wrap > *:nth-child(4) { animation-delay: .36s; }
   .hero .wrap > *:nth-child(5) { animation-delay: .48s; }
   @keyframes entra { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+
+  /* =====================================================================
+     PREMIUM — os 8 termos de design (vídeo @daviicunha_) aplicados só
+     aos modelos base com categoria (body.premium, ligado no loja.js).
+     Fundadores sem categoria/textos não recebem esta classe e mantêm
+     o visual atual. 1 grid 12 · 2 full bleed · 3 tipografia display ·
+     4 paleta da foto · 5 backdrop blur · 6 parallax · 7 bento · 8 stagger
+     ===================================================================== */
+  body.premium {
+    --foto-fundo: #140b07; --foto-meio: #653216; --foto-luz: #c98a4b;
+    background: var(--foto-fundo);
+  }
+  /* 4 · paleta da foto: destaque e brilhos vêm do poster da categoria
+     (variáveis --foto-* definidas no loja.js a partir de cada poster) */
+  body.premium .kicker, body.premium em.s, body.premium .marca small,
+  body.premium .grade .n, body.premium .selos b { color: var(--foto-luz); }
+  body.premium .cta.brasa { background: var(--brasa); }
+  body.premium .numero .grande { color: var(--foto-luz); }
+
+  /* 1 · grid de 12 colunas: estrutura alinhada, colapsa no mobile */
+  body.premium .wrap { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 20px; }
+  body.premium .wrap > * { grid-column: 1 / -1; min-width: 0; }
+  body.premium .topo .wrap { display: flex; }
+  body.premium .abas .wrap { display: flex; }
+  body.premium footer .wrap { display: flex; }
+  body.premium .cab { grid-column: 1 / span 9; }
+  body.premium .hero .wrap > * { grid-column: 1 / span 10; }
+  body.premium .info { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+  body.premium .info > div { grid-column: span 6; }
+  @media (max-width: 720px) {
+    body.premium .wrap { column-gap: 12px; }
+    body.premium .cab, body.premium .hero .wrap > *, body.premium .info > div { grid-column: 1 / -1; }
+  }
+
+  /* 2 · full bleed: vídeo/foto na tela inteira, inclusive no mobile
+     (antes o mobile cortava em 56svh; premium ocupa 100svh) */
+  body.premium .hero { min-height: 100svh; width: 100vw; align-items: end;
+    background: radial-gradient(120% 90% at 80% 10%, var(--foto-meio), var(--foto-fundo) 70%); }
+  body.premium .hero picture, body.premium .hero picture img,
+  body.premium .hero video.fundo-video {
+    position: absolute; inset: 0; width: 100vw; height: 100%; object-fit: cover; }
+  body.premium .hero picture { z-index: -3; }
+  body.premium .hero video.fundo-video { z-index: -2; }
+  body.premium .hero::before { z-index: -1;
+    background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,.25) 58%, var(--foto-fundo) 100%),
+                linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 65%); }
+  body.premium .hero .wrap { padding-top: 120px; padding-bottom: 132px; }
+  @media (max-width: 720px) {
+    body.premium .hero .wrap { padding-top: 96px; padding-bottom: 124px; }
+    body.premium .hero picture img { object-position: 50% 50%; }
+  }
+
+  /* 3 · tipografia display: título gigante, tracking apertado */
+  body.premium .hero h1 { font-size: clamp(3.8rem, 13.5vw, 10rem); line-height: .88;
+    letter-spacing: -0.05em; max-width: 10ch; text-wrap: balance; }
+  body.premium .cab h2 { font-size: clamp(2.8rem, 7vw, 5.6rem); letter-spacing: -0.04em; line-height: .92; }
+  body.premium .marca { letter-spacing: -0.02em; }
+
+  /* 5 · backdrop blur: vidro fosco sobre a imagem */
+  body.premium .topo { background: rgba(10,6,4,.28);
+    backdrop-filter: blur(24px) saturate(1.3); -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    border-bottom: 1px solid rgba(255,255,255,.12); }
+  body.premium .topo.solido { background: rgba(10,6,4,.55); }
+  body.premium .selos span, body.premium .status {
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+  body.premium .barra-vidro { position: absolute; left: 14px; right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 5;
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 20px;
+    border-radius: 999px; color: #fff;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28);
+    backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,.65); }
+  body.premium .barra-vidro .quando { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+  body.premium .barra-vidro .quando b { font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.premium .barra-vidro .quando span { font-size: .82rem; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.premium .barra-vidro .cta { margin-left: auto; flex: none; padding: 13px 22px; font-size: 1rem; }
+  body.premium .info > div { background: rgba(255,255,255,.05);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+  @media (max-width: 720px) { body.premium .barra-vidro .quando span { display: none; } }
+  body.premium .hero .btn-animacao { top: auto; bottom: 104px; }
+
+  /* 6 · parallax: camadas em velocidades diferentes (transform via JS,
+     só com movimento permitido; vídeo -2 e poster -3 continuam) */
+  body.premium .hero picture, body.premium .hero video.fundo-video { will-change: transform; }
+  body.premium .hero .wrap { position: relative; z-index: 2; will-change: transform, opacity; }
+
+  /* 7 · bento grid: blocos de tamanhos diferentes que se encaixam */
+  body.premium .grade { grid-template-columns: repeat(12, 1fr); gap: 14px;
+    background: transparent; border: 0; overflow: visible; }
+  body.premium .grade article { grid-column: span 5; border-radius: var(--raio);
+    border: 1px solid rgba(255,255,255,.14);
+    background: linear-gradient(150deg, var(--foto-meio), rgba(255,255,255,.04) 75%); }
+  body.premium .grade article:first-child { grid-column: span 7; grid-row: span 2;
+    display: flex; flex-direction: column; justify-content: end; min-height: 280px; }
+  body.premium .grade article:first-child h3 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.03em; }
+  body.premium .grade article:nth-child(4) { grid-column: span 12; }
+  body.premium .itens { grid-template-columns: repeat(12, 1fr); gap: 14px; }
+  body.premium .itens .item { grid-column: span 4; }
+  body.premium .itens .item:first-child { grid-column: span 8; grid-row: span 2;
+    background: var(--marrom); color: var(--creme); border-color: var(--marrom); }
+  body.premium .itens .item:first-child .desc { color: rgba(255,255,255,.78); }
+  body.premium .itens .item:first-child .preco { color: var(--foto-luz); font-size: 1.25rem; }
+  body.premium .itens .item:first-child .nome { font-size: 1.45rem; letter-spacing: -0.02em; }
+  body.premium .itens .item:nth-child(4) { grid-column: span 8; }
+  @media (max-width: 900px) {
+    body.premium .grade article, body.premium .grade article:first-child { grid-column: span 6; }
+    body.premium .grade article:nth-child(4) { grid-column: span 12; }
+    body.premium .itens .item { grid-column: span 6; }
+    body.premium .itens .item:first-child, body.premium .itens .item:nth-child(4) { grid-column: span 12; }
+  }
+  @media (max-width: 720px) {
+    body.premium .grade article, body.premium .grade article:first-child,
+    body.premium .grade article:nth-child(4) { grid-column: span 12; min-height: 0; }
+    body.premium .grade article:first-child { min-height: 200px; }
+    body.premium .itens .item { grid-column: span 12; }
+  }
+
+  /* 8 · stagger: blocos entram em cascata (delay por --i, via JS) */
+  body.premium .pre-stagger { opacity: 0; transform: translateY(30px); }
+  body.premium .pre-stagger.vis { opacity: 1; transform: none;
+    transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1);
+    transition-delay: calc(var(--i, 0) * 90ms); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     .revela { opacity: 1; transform: none; }
+    body.premium .pre-stagger { opacity: 1; transform: none; }
   }
 </style>
 </head>
