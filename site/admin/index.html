@@ -28,6 +28,10 @@
   #erro-global p { margin:0; font-weight:600; color:var(--erro); }
   #erro-global button { margin-top:10px; }
   button[disabled] { opacity:.55; cursor:wait; }
+  button { min-height:48px; } button:active { transform:scale(.98); }
+  .treme { animation:treme .4s ease-in-out; border-color:var(--erro) !important; }
+  @keyframes treme { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  @media (prefers-reduced-motion: reduce) { .treme { animation:none; } }
 </style>
 </head>
 <body>
@@ -178,7 +182,9 @@
   // destino: elemento <p class=erro> do formulário, quando houver.
   function tratarErro(e, repetir, destino) {
     if (e.tipo === "sessao") { sessaoExpirou(); return; }
-    if (destino) { destino.textContent = e.message; destino.hidden = false; }
+    if (destino) { destino.textContent = e.message; destino.hidden = false;
+      var form = destino.closest("form");
+      if (form) form.querySelectorAll("input").forEach(function (i) { i.classList.remove("treme"); void i.offsetWidth; i.classList.add("treme"); }); }
     mostrarErroGlobal(e, repetir);
   }
   function comBotaoOcupado(formulario, promessa) {

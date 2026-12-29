@@ -271,16 +271,23 @@
   mostrarMeuPedido();
   $("#enviar").addEventListener("click", function (e) {
     e.preventDefault();
-    if (enviando || !pedido.length) return;
+    if (enviando) return;
+    if (!pedido.length) { // botão cinza que explica o motivo
+      var falta0 = $("#falta"); falta0.hidden = false;
+      falta0.textContent = "Escolha pelo menos um item do cardápio para enviar o pedido.";
+      falta0.scrollIntoView({ behavior: "smooth", block: "center" }); return;
+    }
     if (operacaoBloqueada()) { desenharOperacao(); $("#operacao-aviso").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (!conferirContato()) return;
     var btn = $("#enviar"), zap = btn.href, texto = btn.textContent;
     enviando = true;
-    btn.textContent = "Enviando pedido…";
+    btn.textContent = "Enviando pedido…"; btn.classList.add("carregando");
     btn.setAttribute("aria-disabled", "true");
     btn.style.pointerEvents = "none"; btn.style.opacity = ".6";
     registrar().then(function () {
-      location.href = zap;
+      btn.classList.remove("carregando"); btn.classList.add("sucesso");
+      btn.textContent = "✓ Pedido registrado";
+      setTimeout(function () { location.href = zap; }, 700);
     }).catch(function () {
       var aviso = $("#falta");
       aviso.hidden = false;
@@ -288,7 +295,8 @@
       aviso.scrollIntoView({ behavior: "smooth", block: "center" });
     }).then(function () {
       enviando = false;
-      btn.textContent = texto;
+      btn.classList.remove("carregando", "sucesso");
+      if (btn.textContent !== "✓ Pedido registrado") btn.textContent = texto;
       btn.setAttribute("aria-disabled", String(!pedido.length));
       btn.style.pointerEvents = ""; btn.style.opacity = "";
     });
@@ -310,7 +318,9 @@
     if (!endOk) { faltam.push("o endereço de entrega"); primeiro = primeiro || end; }
     var aviso = $("#falta");
     aviso.hidden = !faltam.length;
-    if (faltam.length) { aviso.textContent = "Para enviar, informe " + faltam.join(" e ") + "."; if (!semFoco) primeiro.focus(); }
+    if (faltam.length) { aviso.textContent = "Para enviar, informe " + faltam.join(" e ") + ".";
+      [nome, tel, end].forEach(function (campo) { if (campo.classList.contains("erro")) { campo.classList.remove("treme"); void campo.offsetWidth; campo.classList.add("treme"); } });
+      if (!semFoco) primeiro.focus(); }
     return !faltam.length;
   }
   function limparErro() {
@@ -503,10 +513,26 @@
   }
 
   desenhar();
-  fetch("/api/cardapio", { cache: "no-store" })
+  // Timeout nas chamadas: rede fraca não trava a tela para sempre.
+  function fetchComTimeout(url, opcoes, ms) {
+    opcoes = opcoes || {};
+    if (!("AbortController" in window)) return fetch(url, opcoes);
+    var ctrl = new AbortController();
+    opcoes.signal = ctrl.signal;
+    var t = setTimeout(function () { ctrl.abort(); }, ms || 12000);
+    return fetch(url, opcoes).then(function (r) { clearTimeout(t); return r; },
+      function (e) { clearTimeout(t); throw e; });
+  }
+  fetchComTimeout("/api/cardapio", { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw r; return r.json(); })
     .then(function (d) { if (!d || !d.categorias) throw d; return d; })
-    .catch(function () { return fetch("cardapio.json").then(function (r) { return r.json(); }); })
+    .catch(function () { return fetchComTimeout("cardapio.json").then(function (r) { return r.json(); }); })
     .then(montar)
-    .catch(function () { cats.appendChild(el("p", "", "Não foi possível carregar o cardápio. Peça pelo WhatsApp: " + LOJA.telefoneExibicao + ".")); });
+    .catch(function () {
+      cats.textContent = "";
+      cats.appendChild(el("p", "", "Não foi possível carregar o cardápio. Peça pelo WhatsApp: " + LOJA.telefoneExibicao + "."));
+      var repetir = el("button", "cta brasa", "Repetir"); repetir.type = "button";
+      repetir.addEventListener("click", function () { location.reload(); });
+      cats.appendChild(repetir);
+    });
 })();

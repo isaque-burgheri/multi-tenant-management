@@ -142,6 +142,41 @@
         });
       }
     }
+    // Luz ambiente: tema do hero acompanha o horário local.
+    try {
+      var horaLocal = new Date().getHours();
+      document.body.classList.add(horaLocal >= 18 || horaLocal < 6 ? "luz-noite" : "luz-dia");
+    } catch (e) {}
+    // Galeria de fotos reais (só negócio com textos.galeria no cadastro):
+    // fotos do produto de verdade, com legenda, antes do cardápio.
+    if (LOJA.textos && Array.isArray(LOJA.textos.galeria) && !tela && !LOJA.pausado &&
+        !document.querySelector(".galeria-real")) {
+      var sec = document.createElement("section");
+      sec.className = "secao galeria-real";
+      var cab = document.createElement("div"); cab.className = "wrap cab";
+      var kick = document.createElement("span"); kick.className = "kicker";
+      kick.textContent = "Foto de verdade";
+      var h2 = document.createElement("h2");
+      h2.textContent = LOJA.textos.galeriaTitulo || "Direto da chapa";
+      cab.appendChild(kick); cab.appendChild(h2); sec.appendChild(cab);
+      var grade = document.createElement("div"); grade.className = "wrap galeria-grade";
+      LOJA.textos.galeria.slice(0, 6).forEach(function (f) {
+        if (!f || !f.src) return;
+        var fig = document.createElement("figure");
+        var img = document.createElement("img");
+        img.src = f.src; img.alt = f.legenda || ""; img.loading = "lazy";
+        fig.appendChild(img);
+        if (f.legenda) {
+          var cap = document.createElement("figcaption");
+          cap.textContent = f.legenda; fig.appendChild(cap);
+        }
+        grade.appendChild(fig);
+      });
+      sec.appendChild(grade);
+      var card = document.querySelector("#cardapio");
+      if (card && card.parentNode) card.parentNode.insertBefore(sec, card);
+      else document.body.appendChild(sec);
+    }
     // Hero animado por categoria (leve, código próprio). Negócio antigo
     // sem categoria é restaurante fundador: ingredientes flutuando.
     var anim = (LOJA.textos && LOJA.textos.hero) ||

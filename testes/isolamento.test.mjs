@@ -424,6 +424,9 @@ test("premium: 8 termos de design só nos modelos com categoria", async () => {
   // Vídeo continua acima do poster e abaixo do gradiente.
   assert.ok(html.includes("body.premium .hero picture { z-index: -3; }"), "poster -3");
   assert.ok(html.includes("body.premium .hero video.fundo-video { z-index: -2; }"), "vídeo -2");
+  // Galeria de fotos reais: só quem tem textos.galeria no cadastro.
+  assert.ok(loja.includes("Array.isArray(LOJA.textos.galeria)"), "galeria gated por textos.galeria");
+  assert.ok(html.includes(".galeria-grade"), "CSS da galeria real");
 });
 
 test("admin: sessão expirada tem código próprio e erro nunca é cru", async () => {

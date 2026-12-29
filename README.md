@@ -145,6 +145,18 @@ to restore it, regenerate a top-view hand photo with long almond nude
 nails on a rose background, save it at that path and recalibrate the
 `UNHAS` coordinates in `site/manicure.js` if the framing changes.
 
+Tia Moça (founder) got her own pressed-sandwich hero on 2026-12-29:
+`site/media/hero-tia-moca.mp4` (694 KB, 960×540, no audio, AI-generated
+pressing a 28 cm X-Moça) + poster, real product photos
+`site/media/tia-moca-*-real.webp` shown by the `textos.galeria` gallery
+in `site/loja.js` (only businesses with a gallery in their record get
+it), and category/textos stored in D1 so she also gets the premium
+layer — menu, prices, loyalty (inactive) and Pix untouched. Binaries
+do not travel through the GitHub connector; they live in the local
+commit and the Pages deployment. Redeploy helper:
+`node scripts/publicar.mjs` (manifest, check-missing, chunked upload
+for large assets via a temporary D1 table, deployment branch main).
+
 Docs: [migration](docs/migracao.md) ·
 [Google Wallet](docs/google-wallet.md) · [backups](docs/backup.md)
 
