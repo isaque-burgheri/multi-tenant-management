@@ -24,12 +24,21 @@
   .selo { display:inline-block; border:1.5px solid currentColor; border-radius:999px; padding:1px 9px; font-size:.82rem; font-weight:700; }
   .selo.ativo { color:var(--ok); } .selo.pausado { color:var(--erro); }
   small { color:#6b4a3a; }
+  #erro-global { background:#fdf0ec; border:1.5px solid var(--erro); border-radius:14px; padding:14px 18px; margin:14px 0; }
+  #erro-global p { margin:0; font-weight:600; color:var(--erro); }
+  #erro-global button { margin-top:10px; }
+  button[disabled] { opacity:.55; cursor:wait; }
 </style>
 </head>
 <body>
 <main>
   <h1>⚙ Administrador do sistema</h1>
   <p><small>Cadastre negócios, pause/reative, resete a senha do dono ou exclua um negócio de teste. Cada negócio ganha endereço próprio: <code>/&lt;slug&gt;/</code></small></p>
+
+  <div id="erro-global" role="alert" hidden>
+    <p id="erro-global-texto"></p>
+    <button type="button" id="erro-global-repetir" hidden>Tentar novamente</button>
+  </div>
 
   <form class="cartao" id="form-login">
     <h2 style="margin-top:0">Entrar</h2>
@@ -105,12 +114,78 @@
 <script>
   var token = sessionStorage.getItem("sr-admin-token") || "";
   var $ = function (s) { return document.querySelector(s); };
+
+  // Erros sempre em português claro, nunca o erro técnico cru do navegador
+  // (ex.: "Failed to fetch" quando a conexão cai no meio da ação).
+  // tipo: "rede" | "servidor" (vale tentar de novo), "sessao" (volta pro
+  // login) ou "validacao" (mensagem do servidor, corrigir e reenviar).
+  function erroAmigavel(tipo, mensagem) {
+    var e = new Error(mensagem);
+    e.tipo = tipo;
+    e.repetir = tipo === "rede" || tipo === "servidor";
+    return e;
+  }
+  function requisitar(caminho, opcoes) {
+    opcoes = opcoes || {};
+    var controle = ("AbortController" in window) ? new AbortController() : null;
+    var relogio = controle ? setTimeout(function () { controle.abort(); }, 20000) : null;
+    if (controle) opcoes.signal = controle.signal;
+    return fetch(caminho, opcoes).then(function (r) {
+      return r.text().then(function (texto) {
+        var j = null;
+        try { j = JSON.parse(texto); } catch (ignorado) { /* resposta não-JSON */ }
+        if (r.ok && j) return j;
+        if (r.status === 401 && j && j.codigo === "sessao_expirada") {
+          throw erroAmigavel("sessao", "Sua sessão expirou, entre de novo.");
+        }
+        if (j && j.erro) throw erroAmigavel(r.status >= 500 ? "servidor" : "validacao", j.erro);
+        throw erroAmigavel("servidor", "O servidor respondeu com um problema. Tente de novo em instantes.");
+      });
+    }).catch(function (e) {
+      if (e && e.tipo) throw e;
+      // fetch rejeitou sem resposta: conexão caiu, trocou de rede, timeout.
+      throw erroAmigavel("rede", "Não consegui falar com o servidor. Confira sua conexão e tente de novo.");
+    }).then(function (j) { if (relogio) clearTimeout(relogio); return j; },
+            function (e) { if (relogio) clearTimeout(relogio); throw e; });
+  }
   function api(caminho, opcoes) {
     opcoes = opcoes || {};
     opcoes.headers = Object.assign({ "Content-Type": "application/json", "Authorization": "Bearer " + token }, opcoes.headers || {});
-    return fetch(caminho, opcoes).then(function (r) {
-      return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || "Erro " + r.status); return j; });
-    });
+    return requisitar(caminho, opcoes);
+  }
+  function esconderErroGlobal() { $("#erro-global").hidden = true; }
+  function mostrarErroGlobal(e, repetir) {
+    $("#erro-global-texto").textContent = e.message;
+    var botao = $("#erro-global-repetir");
+    if (repetir && e.repetir) {
+      botao.hidden = false;
+      botao.onclick = function () { esconderErroGlobal(); repetir(); };
+    } else {
+      botao.hidden = true;
+      botao.onclick = null;
+    }
+    $("#erro-global").hidden = false;
+    $("#erro-global").scrollIntoView({ block: "nearest" });
+  }
+  function sessaoExpirou() {
+    token = ""; sessionStorage.removeItem("sr-admin-token");
+    esconderErroGlobal(); mostrar();
+    $("#erro-login").textContent = "Sua sessão expirou, entre de novo.";
+    $("#erro-login").hidden = false;
+  }
+  // Centraliza o destino de qualquer erro de ação do admin.
+  // repetir: função que refaz a mesma ação (botão "Tentar novamente").
+  // destino: elemento <p class=erro> do formulário, quando houver.
+  function tratarErro(e, repetir, destino) {
+    if (e.tipo === "sessao") { sessaoExpirou(); return; }
+    if (destino) { destino.textContent = e.message; destino.hidden = false; }
+    mostrarErroGlobal(e, repetir);
+  }
+  function comBotaoOcupado(formulario, promessa) {
+    var botao = formulario.querySelector("button");
+    if (botao) botao.disabled = true;
+    return promessa.then(function (j) { if (botao) botao.disabled = false; return j; },
+                         function (e) { if (botao) botao.disabled = false; throw e; });
   }
   function mostrar() {
     $("#form-login").hidden = !!token;
@@ -131,74 +206,94 @@
           "<button class='secundario' data-acao='senha' data-id='" + r.id + "'>Resetar senha do dono</button>" +
           "<button class='secundario perigo' data-acao='excluir' data-id='" + r.id + "' data-slug='" + r.slug + "' data-nome='" + r.nome.replace(/'/g, "") + "'>🗑 Excluir</button></td></tr>";
       }).join("") || "<tr><td colspan='5'>Nenhum negócio ainda. Cadastre o primeiro abaixo.</td></tr>";
-    }).catch(function (e) { token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar(); $("#erro-login").textContent = e.message; $("#erro-login").hidden = false; });
+    }).catch(function (e) { tratarErro(e, carregar); });
   }
   $("#form-login").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ usuario: $("#email").value, senha: $("#senha").value }) })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro); return j; }); })
+    esconderErroGlobal(); $("#erro-login").hidden = true;
+    comBotaoOcupado(ev.target, requisitar("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ usuario: $("#email").value, senha: $("#senha").value }) }))
       .then(function (j) { token = j.token; sessionStorage.setItem("sr-admin-token", token); mostrar(); })
-      .catch(function (e) { $("#erro-login").textContent = e.message; $("#erro-login").hidden = false; });
+      .catch(function (e) { tratarErro(e, function () { $("#form-login").requestSubmit(); }, $("#erro-login")); });
   });
   $("#form-novo").addEventListener("submit", function (ev) {
     ev.preventDefault();
+    esconderErroGlobal();
     $("#erro-novo").hidden = true; $("#ok-novo").hidden = true;
-    api("/api/admin/negocios", { method: "POST", body: JSON.stringify({
+    comBotaoOcupado(ev.target, api("/api/admin/negocios", { method: "POST", body: JSON.stringify({
       nome: $("#nome").value, categoria: $("#categoria").value, slug: $("#slug").value, whatsapp: $("#whatsapp").value,
       telefoneExibicao: $("#telefone").value, endereco: $("#endereco").value, cidade: $("#cidade").value,
       cores: { brasa: $("#cor").value }, plano: $("#plano").value,
       donoNome: $("#donoNome").value, donoUsuario: $("#donoEmail").value, donoEmailContato: $("#donoEmailContato").value, donoSenha: $("#donoSenha").value
-    }) }).then(function (j) {
+    }) })).then(function (j) {
       $("#ok-novo").innerHTML = "✓ Negócio criado: <a href='" + j.endereco + "' target='_blank'>" + j.endereco + "</a>" +
         " — painel do dono em <a href='" + j.endereco + "painel/' target='_blank'>" + j.endereco + "painel/</a> (login: " + j.dono.login + ")";
       $("#ok-novo").hidden = false;
       ev.target.reset(); $("#cidade").value = "São Paulo";
       carregar();
-    }).catch(function (e) { $("#erro-novo").textContent = e.message; $("#erro-novo").hidden = false; });
+    }).catch(function (e) { tratarErro(e, function () { $("#form-novo").requestSubmit(); }, $("#erro-novo")); });
   });
   $("#lista").addEventListener("click", function (ev) {
     var b = ev.target.closest("button"); if (!b) return;
     if (b.dataset.acao === "status") {
-      api("/api/admin/negocios/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) })
-        .then(carregar).catch(function (e) { alert(e.message); });
+      var mudarStatus = function () {
+        esconderErroGlobal();
+        api("/api/admin/negocios/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) })
+          .then(function () { esconderErroGlobal(); carregar(); })
+          .catch(function (e) { tratarErro(e, mudarStatus); });
+      };
+      mudarStatus();
     } else if (b.dataset.acao === "senha") {
       var senha = prompt("Nova senha do dono (mín. 6 caracteres):");
       if (!senha) return;
       var usuario = prompt("Usuário do dono (deixe vazio para manter o atual):", "");
       var email = prompt("E-mail do dono, opcional (deixe vazio para manter o atual):", "");
-      api("/api/admin/negocios/" + b.dataset.id + "/senha-dono", { method: "POST", body: JSON.stringify({ senha: senha, donoUsuario: usuario || "", donoEmailContato: email || "" }) })
-        .then(function () { $("#aviso").textContent = "✓ Senha do dono atualizada."; $("#aviso").hidden = false; })
-        .catch(function (e) { alert(e.message); });
+      var resetar = function () {
+        esconderErroGlobal();
+        api("/api/admin/negocios/" + b.dataset.id + "/senha-dono", { method: "POST", body: JSON.stringify({ senha: senha, donoUsuario: usuario || "", donoEmailContato: email || "" }) })
+          .then(function () { esconderErroGlobal(); $("#aviso").textContent = "✓ Senha do dono atualizada."; $("#aviso").hidden = false; })
+          .catch(function (e) { tratarErro(e, resetar); });
+      };
+      resetar();
     } else if (b.dataset.acao === "excluir") {
       var digitado = prompt("🗑 EXCLUIR PARA SEMPRE o negócio \"" + b.dataset.nome + "\" (/" + b.dataset.slug + "/)?\n\n" +
         "Apaga pedidos, clientes, fidelidade, cardápio e o login do dono. Não tem volta.\n" +
         "Se a ideia é só tirar do ar por um tempo, cancele e use Pausar (reversível).\n\n" +
         "Para confirmar, digite o endereço exato: " + b.dataset.slug);
       if (digitado == null) return;
-      if (digitado.trim() !== b.dataset.slug) { alert("Endereço digitado não bate. Nada foi excluído."); return; }
-      api("/api/admin/negocios/" + b.dataset.id, { method: "DELETE", body: JSON.stringify({ confirmaSlug: digitado.trim() }) })
-        .then(function () {
-          $("#aviso").textContent = "✓ Negócio /" + b.dataset.slug + "/ excluído com todos os dados dele.";
-          $("#aviso").hidden = false; carregar();
-        })
-        .catch(function (e) { alert(e.message); });
+      if (digitado.trim() !== b.dataset.slug) {
+        mostrarErroGlobal(erroAmigavel("validacao", "Endereço digitado não bate. Nada foi excluído."));
+        return;
+      }
+      var excluir = function () {
+        esconderErroGlobal();
+        api("/api/admin/negocios/" + b.dataset.id, { method: "DELETE", body: JSON.stringify({ confirmaSlug: digitado.trim() }) })
+          .then(function () {
+            esconderErroGlobal();
+            $("#aviso").textContent = "✓ Negócio /" + b.dataset.slug + "/ excluído com todos os dados dele.";
+            $("#aviso").hidden = false; carregar();
+          })
+          .catch(function (e) { tratarErro(e, excluir); });
+      };
+      excluir();
     }
   });
   $("#form-minha-senha").addEventListener("submit", function (ev) {
     ev.preventDefault();
+    esconderErroGlobal();
     $("#erro-minha-senha").hidden = true; $("#ok-minha-senha").hidden = true;
     if ($("#senha-nova").value !== $("#senha-nova2").value) {
       $("#erro-minha-senha").textContent = "A nova senha e a repetição não batem.";
       $("#erro-minha-senha").hidden = false; return;
     }
-    api("/api/admin/minha-senha", { method: "POST", body: JSON.stringify({
+    comBotaoOcupado(ev.target, api("/api/admin/minha-senha", { method: "POST", body: JSON.stringify({
       senhaAtual: $("#senha-atual").value, senhaNova: $("#senha-nova").value
-    }) }).then(function () {
+    }) })).then(function () {
+      esconderErroGlobal();
       $("#ok-minha-senha").textContent = "✓ Senha trocada. Use a nova no próximo acesso.";
       $("#ok-minha-senha").hidden = false;
       ev.target.reset();
-    }).catch(function (e) { $("#erro-minha-senha").textContent = e.message; $("#erro-minha-senha").hidden = false; });
+    }).catch(function (e) { tratarErro(e, function () { $("#form-minha-senha").requestSubmit(); }, $("#erro-minha-senha")); });
   });
   $("#sair").addEventListener("click", function () {
     token = ""; sessionStorage.removeItem("sr-admin-token"); mostrar();

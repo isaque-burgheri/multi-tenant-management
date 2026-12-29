@@ -425,3 +425,30 @@ test("premium: 8 termos de design só nos modelos com categoria", async () => {
   assert.ok(html.includes("body.premium .hero picture { z-index: -3; }"), "poster -3");
   assert.ok(html.includes("body.premium .hero video.fundo-video { z-index: -2; }"), "vídeo -2");
 });
+
+test("admin: sessão expirada tem código próprio e erro nunca é cru", async () => {
+  // Sem token / token inválido: 401 com codigo para o painel voltar ao
+  // login com aviso claro, em vez de mostrar erro técnico.
+  const semToken = await chamar("POST", "/api/admin/minha-senha",
+    { corpo: { senhaAtual: "x", senhaNova: "y123456" } });
+  assert.equal(semToken.status, 401);
+  assert.equal(semToken.dados.codigo, "sessao_expirada");
+  const tokenRuim = await chamar("GET", "/api/admin/negocios", { token: "lixo.lixo" });
+  assert.equal(tokenRuim.status, 401);
+  assert.equal(tokenRuim.dados.codigo, "sessao_expirada");
+  // Senha atual errada continua 401 SEM codigo: não é sessão expirada.
+  const senhaErrada = await chamar("POST", "/api/admin/minha-senha",
+    { token: tokenAdmin, corpo: { senhaAtual: "errada123", senhaNova: "y123456" } });
+  assert.equal(senhaErrada.status, 401);
+  assert.equal(senhaErrada.dados.codigo, undefined);
+  assert.match(senhaErrada.dados.erro, /Senha atual incorreta/);
+
+  const { readFile } = await import("node:fs/promises");
+  const admin = await readFile(new URL("../site/admin/index.html", import.meta.url), "utf8");
+  assert.ok(!admin.includes("alert(e.message)"), "sem alert com erro cru");
+  for (const trecho of ["Não consegui falar com o servidor. Confira sua conexão e tente de novo.",
+                        "Sua sessão expirou, entre de novo.",
+                        "Tentar novamente", "sessao_expirada", "tratarErro"]) {
+    assert.ok(admin.includes(trecho), "admin tem: " + trecho);
+  }
+});
