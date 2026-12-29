@@ -12,6 +12,41 @@
   var slug = partes[0] || "";
   window.SLUG = slug;
 
+  // --- link antigo sem slug (/motoboy/#acesso=..., /painel/, /fidelidade/#...)
+  // A tela certa já foi servida pelo roteador; aqui descobrimos de qual
+  // negócio é o link e mudamos para /<slug>/<tela>/, preservando o acesso.
+  var TELAS_SEM_SLUG = ["painel", "cozinha", "garcom", "motoboy", "fidelidade", "pedido"];
+  if (partes.length === 1 && TELAS_SEM_SLUG.indexOf(slug) >= 0) {
+    var telaAntiga = slug;
+    var irPara = function (destino) { location.replace("/" + destino + "/" + telaAntiga + "/" + location.hash); };
+    var resolvido = false;
+    try {
+      var mAcesso = /[#&]acesso=([^&]+)/.exec(location.hash);
+      if (telaAntiga === "motoboy" && mAcesso) {
+        var tok = decodeURIComponent(mAcesso[1]);
+        var xr = new XMLHttpRequest();
+        xr.open("GET", "/api/motoboy/resolver-acesso", false);
+        xr.setRequestHeader("Authorization", "Bearer " + tok);
+        xr.send();
+        if (xr.status === 200) { resolvido = true; irPara(JSON.parse(xr.responseText).negocio.slug); }
+        else window.LINK_ANTIGO_ERRO = "Link de acesso inválido ou antigo. Peça um link novo ao negócio.";
+      }
+      if (!resolvido && !window.LINK_ANTIGO_ERRO && telaAntiga !== "pedido" && telaAntiga !== "fidelidade") {
+        // Login/acesso já guardado neste aparelho diz o negócio.
+        var candidatos = {};
+        for (var i = 0; i < localStorage.length; i++) {
+          var mm = /^([^:]+):(tm-token|tm-moto)$/.exec(localStorage.key(i) || "");
+          if (mm && TELAS_SEM_SLUG.indexOf(mm[1]) < 0 && mm[1] !== "admin") candidatos[mm[1]] = true;
+        }
+        var lista = Object.keys(candidatos);
+        if (lista.length === 1) { resolvido = true; irPara(lista[0]); }
+      }
+    } catch (e) {}
+    // pedido/fidelidade com código resolvem pela própria API da tela.
+    if (!resolvido && telaAntiga !== "pedido" && telaAntiga !== "fidelidade")
+      window.LINK_ANTIGO_SEM_NEGOCIO = telaAntiga;
+  }
+
   // --- armazenamento local separado por negócio ---
   try {
     var ls = window.localStorage;
@@ -93,6 +128,18 @@
       '<p style="margin:8px 0 0">Volte em breve.</p></div></main>';
   }
   function aplicar() {
+    if (window.LINK_ANTIGO_SEM_NEGOCIO || window.LINK_ANTIGO_ERRO) {
+      document.title = "Link incompleto";
+      document.body.innerHTML =
+        '<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;' +
+        'padding:24px;font-family:system-ui,sans-serif;text-align:center">' +
+        '<div><p style="font-size:44px;margin:0" aria-hidden="true">🔗</p>' +
+        '<h1 style="margin:12px 0 8px">Este link está incompleto</h1>' +
+        '<p style="margin:0;font-size:18px">' +
+        (window.LINK_ANTIGO_ERRO || "Ele não diz de qual negócio é esta tela. Abra pelo endereço do negócio, por exemplo: /nome-do-negocio/" + window.LINK_ANTIGO_SEM_NEGOCIO + "/") +
+        '</p></div></main>';
+      return;
+    }
     if (LOJA.pausado && paginaPublica) { foraDoAr(); return; }
     document.querySelectorAll("[data-loja]").forEach(function (n) {
       var campo = n.getAttribute("data-loja");

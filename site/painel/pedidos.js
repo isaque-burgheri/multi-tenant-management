@@ -603,7 +603,7 @@
     $("#moto-link").value = "Gerando…";
     return P.api("/api/motoboy/acesso", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trocar: !!trocar }) })
       .then(function (j) {
-        var link = location.origin + "/motoboy/#acesso=" + j.token;
+        var link = location.origin + "/" + window.SLUG + "/motoboy/#acesso=" + j.token;
         $("#moto-link").value = link;
         $("#moto-zap").href = "https://wa.me/?text=" + encodeURIComponent(LOJA.nome + ": este é o seu acesso à tela de entregas. Abra no celular e deixe aberta durante o turno:\n" + link);
         $("#moto-abrir").href = link;

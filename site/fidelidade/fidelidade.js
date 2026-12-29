@@ -54,7 +54,7 @@
       .then(function (j) {
         if (j.jaParticipa) { $("#ja-participa").hidden = false; return; }
         guardar(j.codigo, j.chave);
-        history.replaceState(null, "", "/fidelidade/#" + j.codigo + "." + j.chave);
+        history.replaceState(null, "", "/" + window.SLUG + "/fidelidade/#" + j.codigo + "." + j.chave);
         $("#entrar").hidden = true;
         carregarCartao();
       })
@@ -109,7 +109,12 @@
   function carregarCartao() {
     fetch("/api/fidelidade/cartao?c=" + codigo + "&k=" + chave, { cache: "no-store" })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || "Erro"); return j; }); })
-      .then(desenharCartao)
+      .then(function (j) {
+        if (window.SLUG === "fidelidade" && j.negocio && j.negocio.slug) {
+          location.replace("/" + j.negocio.slug + "/fidelidade/" + location.hash); return;
+        }
+        desenharCartao(j.cartao);
+      })
       .catch(function () {
         // Link velho ou chave trocada no balcão: volta para o cadastro.
         try { localStorage.removeItem("tm-fidelidade"); } catch (e) {}

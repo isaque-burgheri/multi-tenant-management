@@ -39,14 +39,17 @@ export default {
         return await ativo(env, url, partes.length === 1 ? "/admin/index.html" : "/admin/" + partes.slice(1).join("/"));
       if (partes.length === 1 && /\\.[a-z]+$/i.test(partes[0])) return await ativo(env, url, "/" + partes[0]);
       if (partes[0] === "media" || partes[0] === "vendor") return await ativo(env, url, url.pathname);
-      // Link antigo de acompanhamento sem slug: /pedido/#CODIGO.chave
-      if (partes[0] === "pedido" && partes.length === 1) {
+      // Link antigo sem slug (/motoboy/#acesso=..., /pedido/#CODIGO.chave,
+      // /painel/, /fidelidade/#...): serve a tela certa; o loja.js resolve
+      // o negócio (token/código/login guardado) e redireciona para
+      // /<slug>/<tela>/. Nunca cair na home genérica "NEGÓCIO".
+      if (TELAS.includes(partes[0]) && partes.length === 1) {
         if (!url.pathname.endsWith("/"))
           return Response.redirect(url.origin + url.pathname + "/", 308);
-        return await ativo(env, url, "/pedido/index.html");
+        return await ativo(env, url, "/" + partes[0] + "/index.html");
       }
-      if (partes[0] === "pedido" && partes.length >= 2)
-        return await ativo(env, url, "/pedido/" + partes.slice(1).join("/"));
+      if (TELAS.includes(partes[0]) && partes.length >= 2)
+        return await ativo(env, url, "/" + partes[0] + "/" + partes.slice(1).join("/"));
       if (partes.length >= 2 && TELAS.includes(partes[1])) {
         // Sem barra final, os scripts relativos da tela (painel.js etc.)
         // resolveriam para /<slug>/painel.js e quebrariam: redireciona.

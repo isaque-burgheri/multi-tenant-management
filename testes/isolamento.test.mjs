@@ -481,3 +481,49 @@ test("acompanhar: link novo com slug e link antigo sem slug resolvem o negócio"
     assert.ok(txt.includes('window.SLUG + "/pedido/#"'), arq + " gera link com slug");
   }
 });
+
+test("matriz de rotas: link antigo sem slug resolve e link novo nasce com slug", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ler = (arq) => readFile(new URL("../" + arq, import.meta.url), "utf8");
+  // Motoboy: token válido resolve o negócio; inválido é barrado.
+  const acesso = await chamar("POST", "/api/" + B.slug + "/motoboy/acesso", { token: tokenB, corpo: {} });
+  assert.ok(acesso.dados.token);
+  const resolvido = await chamar("GET", "/api/motoboy/resolver-acesso", { token: acesso.dados.token });
+  assert.equal(resolvido.status, 200);
+  assert.equal(resolvido.dados.negocio.slug, B.slug);
+  assert.equal((await chamar("GET", "/api/motoboy/resolver-acesso", { token: "lixo" })).status, 401);
+  assert.equal((await chamar("GET", "/api/motoboy/resolver-acesso", { token: tokenB })).status, 401);
+  // Fidelidade antiga sem slug resolve pelo código+chave; chave errada barra.
+  const cartaoAntigo = await chamar("GET",
+    "/api/fidelidade/fidelidade/cartao?c=" + clienteFidB.codigo + "&k=" + clienteFidB.chave);
+  assert.equal(cartaoAntigo.status, 200);
+  assert.equal(cartaoAntigo.dados.negocio.slug, B.slug);
+  assert.equal((await chamar("GET",
+    "/api/fidelidade/fidelidade/cartao?c=" + clienteFidB.codigo + "&k=erradaerradaerr1")).status, 404);
+  // Reemitir link do cartão devolve caminho já com slug.
+  const reemitido = await chamar("POST", "/api/" + B.slug + "/fidelidade/painel",
+    { token: tokenB, corpo: { acao: "reemitir", q: clienteFidB.codigo } });
+  assert.ok(reemitido.dados.caminho.startsWith("/" + B.slug + "/fidelidade/#"), reemitido.dados.caminho);
+  // Geração de links nas telas: nenhum link de tela sem slug.
+  const telas = ["painel", "cozinha", "garcom", "motoboy", "fidelidade", "pedido"];
+  for (const arq of ["site/app.js", "site/painel/pedidos.js", "site/motoboy/motoboy.js",
+                     "site/fidelidade/fidelidade.js", "site/painel/fidelidade.js"]) {
+    const txt = await ler(arq);
+    for (const tela of telas)
+      assert.ok(!txt.includes('origin + "/' + tela + '/') && !txt.includes('replaceState(null, "", "/' + tela + '/'),
+        arq + " sem link /" + tela + "/ sem slug");
+  }
+  assert.ok((await ler("site/painel/pedidos.js")).includes('window.SLUG + "/motoboy/#acesso="'));
+  // Roteadores servem a tela certa sem slug (nunca a home genérica) e
+  // slugs reservados cobrem todas as telas.
+  for (const arq of ["scripts/build-worker.mjs", "scripts/servidor-local.mjs"]) {
+    const txt = await ler(arq);
+    assert.ok(txt.includes("TELAS.includes(partes[0])"), arq + " trata tela sem slug");
+  }
+  const app = await ler("lib/app.js");
+  for (const reservado of ["admin", ...telas, "media", "vendor", "api"])
+    assert.ok(app.includes('"' + reservado + '"'), "slug reservado: " + reservado);
+  // loja.js resolve link antigo e mostra mensagem clara se não der.
+  const loja = await ler("site/loja.js");
+  assert.ok(loja.includes("resolver-acesso") && loja.includes("LINK_ANTIGO_SEM_NEGOCIO"));
+});
