@@ -44,6 +44,10 @@ const servidor = createServer(async (req, res) => {
       resposta = await arquivo(partes.length === 1 ? "admin/index.html" : join("admin", ...partes.slice(1)));
     } else if (partes.length === 1 && /\.[a-z]+$/i.test(partes[0])) {
       resposta = await arquivo(partes[0]); // loja.js, pix.js etc.
+    } else if (partes[0] === "pedido") {
+      // Link antigo de acompanhamento sem slug: /pedido/#CODIGO.chave
+      resposta = await arquivo(partes.length === 1 ? join("pedido", "index.html")
+                                                   : join("pedido", ...partes.slice(1)));
     } else if (partes.length >= 2 && TELAS.includes(partes[1])) {
       // /<slug>/painel -> site/painel/index.html ; /<slug>/painel/painel.js -> idem
       resposta = await arquivo(partes.length === 2 ? join(partes[1], "index.html")

@@ -320,7 +320,7 @@
     var primeiro = String(p.cliente || "").split(" ")[0];
     var texto = e === "rota"
       ? "Olá" + (primeiro ? ", " + primeiro : "") + "! Aqui é o entregador da " + LOJA.nome + ". Seu pedido #" + p.codigo + " saiu para entrega e já está a caminho." +
-        (p.chave ? " Acompanhe: " + location.origin + "/pedido/#" + p.codigo + "." + p.chave : "")
+        (p.chave ? " Acompanhe: " + location.origin + "/" + window.SLUG + "/pedido/#" + p.codigo + "." + p.chave : "")
       : "Olá" + (primeiro ? ", " + primeiro : "") + "! Aqui é o entregador da " + LOJA.nome + ", sobre o pedido #" + p.codigo + ".";
     var zap = el("a", "btn verde", e === "rota" ? "💬 Avisar que saiu" : "💬 WhatsApp");
     zap.href = "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); zap.target = "_blank"; zap.rel = "noopener";

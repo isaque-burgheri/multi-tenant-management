@@ -234,7 +234,7 @@
     return s;
   }
   var codigo = novoCodigo(), chaveLink = novaChave(), enviado = "", enviando = false;
-  function linkPedido() { return location.origin + "/pedido/#" + codigo + "." + chaveLink; }
+  function linkPedido() { return location.origin + "/" + window.SLUG + "/pedido/#" + codigo + "." + chaveLink; }
   function assinatura() { return JSON.stringify([pedido, dados]); }
   function registrar() {
     var corpo = {
@@ -262,7 +262,7 @@
   function mostrarMeuPedido() {
     var meus = ler("tm-meus", []).filter(function (x) { return Date.now() - x.t < 12 * 3600e3; }), a = $("#meu-pedido");
     a.hidden = !meus.length; if (!meus.length) return;
-    a.textContent = ""; a.href = "/pedido/#" + meus[0].c + "." + meus[0].k;
+    a.textContent = ""; a.href = "/" + window.SLUG + "/pedido/#" + meus[0].c + "." + meus[0].k;
     a.appendChild(document.createTextNode("🛵 Acompanhar pedido #" + meus[0].c));
     var x = el("button", "", "✕"); x.type = "button"; x.setAttribute("aria-label", "Esconder");
     x.addEventListener("click", function (e) { e.preventDefault(); guardar("tm-meus", []); a.hidden = true; });

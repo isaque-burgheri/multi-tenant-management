@@ -455,3 +455,29 @@ test("admin: sessão expirada tem código próprio e erro nunca é cru", async (
     assert.ok(admin.includes(trecho), "admin tem: " + trecho);
   }
 });
+
+test("acompanhar: link novo com slug e link antigo sem slug resolvem o negócio", async () => {
+  // Link novo: /api/<slug>/acompanhar
+  const novo = await chamar("GET", "/api/" + B.slug + "/acompanhar?c=" + pedidoB.codigo + "&k=" + pedidoB.chave);
+  assert.equal(novo.status, 200);
+  assert.equal(novo.dados.codigo, pedidoB.codigo);
+  assert.equal(novo.dados.negocio.slug, B.slug);
+  // Link antigo sem slug (o que quebrou em produção): resolve pelo
+  // código+chave e devolve o slug para a página redirecionar.
+  for (const rota of ["/api/acompanhar", "/api/pedido/acompanhar"]) {
+    const antigo = await chamar("GET", rota + "?c=" + pedidoB.codigo + "&k=" + pedidoB.chave);
+    assert.equal(antigo.status, 200, rota);
+    assert.equal(antigo.dados.negocio.slug, B.slug, rota);
+  }
+  // Chave errada continua barrada também no caminho antigo.
+  const errado = await chamar("GET", "/api/acompanhar?c=" + pedidoB.codigo + "&k=zzzzzzzz");
+  assert.equal(errado.status, 404);
+  // Geração de link nas telas já sai com slug.
+  const { readFile } = await import("node:fs/promises");
+  for (const arq of ["site/app.js", "site/painel/pedidos.js", "site/motoboy/motoboy.js"]) {
+    const txt = await readFile(new URL("../" + arq, import.meta.url), "utf8");
+    assert.ok(!txt.includes('origin + "/pedido/#"') && !txt.includes('href = "/pedido/#"'),
+      arq + " sem link sem slug");
+    assert.ok(txt.includes('window.SLUG + "/pedido/#"'), arq + " gera link com slug");
+  }
+});

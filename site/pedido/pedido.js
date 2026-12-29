@@ -1,4 +1,5 @@
-// Acompanhe seu pedido: /pedido/#CODIGO.chave (o link vai na mensagem do WhatsApp).
+// Acompanhe seu pedido: /<slug>/pedido/#CODIGO.chave (link na mensagem do WhatsApp).
+// Link antigo sem slug (/pedido/#...) resolve o negócio pelo código e redireciona.
 (function () {
   function $(s) { return document.querySelector(s); }
   function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
@@ -19,6 +20,12 @@
   }
 
   function desenhar(p) {
+    // Link antigo (/pedido/#...): a API diz de qual negócio é o pedido e
+    // a página se muda para o endereço certo, com nome/cores da loja.
+    if (window.SLUG === "pedido" && p.negocio && p.negocio.slug) {
+      location.replace("/" + p.negocio.slug + "/pedido/" + location.hash);
+      return;
+    }
     var ent = p.modo === "Entrega", ret = p.modo === "Retirada";
     var passos = [
       ["recebido", "Pedido recebido", "A loja já viu o seu pedido."],

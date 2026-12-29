@@ -226,7 +226,7 @@
   function carregarAjustes() { return fetch("/api/ajustes", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { AJ = j; return j; }).catch(function () { return AJ; }); }
   carregarAjustes();
   function zapDe(tel) { var d = String(tel || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d; }
-  function linkPedido(p) { return location.origin + "/pedido/#" + p.codigo + "." + p.chave; }
+  function linkPedido(p) { return location.origin + "/" + window.SLUG + "/pedido/#" + p.codigo + "." + p.chave; }
   function primeiroNome(p) { return String(p.cliente || "").split(" ")[0]; }
   function mandarLink(p) {
     var link = linkPedido(p);
